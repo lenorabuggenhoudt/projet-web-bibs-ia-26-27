@@ -4,4 +4,5 @@ from . import views
 
 urlpatterns = [
     path("", views.home, name="simulator-home"),
+    path("find-templates", views.see_public_campagne_template, name="simulator-find-templates")
 ]
