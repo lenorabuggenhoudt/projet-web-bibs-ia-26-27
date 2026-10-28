@@ -12,6 +12,7 @@ Fonctionnalités du site (/!\ pas réalisées pour le moment mais structure view
 Simulator : 
  	- Find/téléchargement de templates de campagne
  	- Simulation de campagnes
+	- Fin/télécharger public plasmids collections
 Designer :
 	- option création de templates de campagnes
 
