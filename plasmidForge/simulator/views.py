@@ -9,3 +9,6 @@ def see_public_campagne_template(request) :
 
 def see_simulate_campagne(request) :
     return render(request, "simulator/see_simulate_campagne.html", {})
+
+def see_collections_plasmids(request) :
+    return render(request, "simulator/see_collections_plasmids.html", {})
