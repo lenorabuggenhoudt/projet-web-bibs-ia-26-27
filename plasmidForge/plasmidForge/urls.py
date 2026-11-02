@@ -22,5 +22,6 @@ urlpatterns = [
     path('admin/', admin.site.urls),
     path('', views.homepage, name='homepage'),
     path("simulator/", include("simulator.urls")),
-    path("designer/", include("designer.urls"))
+    path("designer/", include("designer.urls")),
+    path("connexion/", include("connexion.urls"))
 ]
