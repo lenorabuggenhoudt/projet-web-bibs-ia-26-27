@@ -5,6 +5,7 @@ from . import views
 urlpatterns = [
     path("", views.home, name="simulator-home"),
     path("find-templates", views.see_public_campagne_template, name="simulator-find-templates"),
+    path("find-plasmid", views.see_plasmid, name="simulator-find-plasmid"),
     path("simulate-campaign", views.see_simulate_campagne, name="simulate-campagne"),
     path("find-plamids-collection", views.see_collections_plasmids, name="plasmid-collections")
 ]

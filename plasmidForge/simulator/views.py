@@ -7,6 +7,9 @@ def home(request):
 def see_public_campagne_template(request) :
     return render(request, "simulator/see_public_templates.html", {})
 
+def see_plasmid(request) :
+    return render(request, "simulator/see_plasmids.html", {})
+
 def see_simulate_campagne(request) :
     return render(request, "simulator/see_simulate_campagne.html", {})
 
