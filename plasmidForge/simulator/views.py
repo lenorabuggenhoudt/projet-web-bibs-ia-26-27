@@ -1,4 +1,4 @@
-from django.shortcuts import render
+from django.shortcuts import render, redirect
 
 # Create your views here.
 def home(request):
@@ -31,11 +31,19 @@ def see_simulate_campagne(request) :
             "enzymes": enzymes,
             "concentration_plasmid": concentration_plasmid
         }
+
+        return redirect("results")
+    
     elif request.method == "GET":
         pass
     else: 
         raise ValueError("Invalid request method. Only GET and POST are allowed.")
     return render(request, "simulator/see_simulate_campagne.html", context)
+
+
+
+def see_results(request) :
+    return render(request, "simulator/see_results.html", {})
 
 def see_collections_plasmids(request) :
     return render(request, "simulator/see_collections_plasmids.html", {})

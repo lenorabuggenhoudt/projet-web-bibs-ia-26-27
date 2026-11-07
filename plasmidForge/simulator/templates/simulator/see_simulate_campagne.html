@@ -7,7 +7,7 @@
 <body>
     <h1>Simulate campaign</h1>
     
-    <form action="/simulator/simulate-campaign" method="post">
+    <form method="post" action="{% url 'simulate-campagne' %}" enctype="multipart/form-data">
         {% csrf_token %}
         <label for="name_campaign">Name of the campaign:</label>
         <input type="text" id="name_campaign" name="name_campaign" required><br><br>
@@ -30,7 +30,7 @@
         <label for="concentration_plasmid">Concentration of plasmid (optionnal):</label>
         <input type="text" id="concentration_plasmid" name="concentration_plasmid"><br><br>
 
-        <input type="submit" value="Simulate the campaign">
+        <button type="submit">Simulate the campaign</button>
     </form>
     
 </body>
