@@ -5,13 +5,16 @@ class Plasmid(models.Model):
     id_plasmid = models.CharField(max_length=10, primary_key=True)
     name = models.CharField(max_length=200, unique=True)
     type = models.CharField(max_length=100)
-    sequence = models.CharField(max_length=500)
+    sequence = models.TextField()
+    length = models.PositiveIntegerField()
+    accession = models.CharField(max_length=100, blank=True)
+    organism = models.CharField(max_length=150, blank=True)
 
     def __str__(self) :
         return self.name + " " + str(self.id_plasmid)
 
 
-class CollectionPlasmids(models.Model):
+"""class CollectionPlasmids(models.Model):
     name = models.CharField(max_length=10, primary_key=True)
     is_public = models.BooleanField()
     date_creation = models.DateTimeField(auto_now_add=True)
@@ -55,4 +58,4 @@ class Results(models.Model) :
     #question = models.ForeignKey(Question, on_delete=models.CASCADE)
     #choice_text = models.CharField(max_length=200)
     #votes = models.IntegerField(default=0)
-    #pub_date = models.DateTimeField("date published")
+    #pub_date = models.DateTimeField("date published")"""
