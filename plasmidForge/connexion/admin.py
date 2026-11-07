@@ -1,8 +1,35 @@
 from django.contrib import admin
 
-from connexion.models import *
+
+from django.contrib.auth.admin import UserAdmin
+from django.contrib.auth.forms import UserCreationForm, UserChangeForm
+from .models import *
 
 
-admin.site.register(User)
+class CustomUserAdmin(UserAdmin):
+
+    add_form = UserCreationForm
+    form = UserChangeForm
+    model = User
+
+    ordering = ("email",)
+
+    list_display = ("email", "prenom", "name", "is_staff", "is_superuser")
+
+    fieldsets = (
+        (None, {"fields": ("email", "password")}),
+        ("Informations personnelles", {"fields": ("prenom", "name")}),
+        ("Permissions", {"fields": ("is_active", "is_staff", "is_superuser", "groups", "user_permissions")}),
+    )
+
+    add_fieldsets = (
+        (None, {
+            "classes": ("wide",),
+            "fields": ("email", "prenom", "name", "password1", "password2"),
+        }),
+    )
+
+
+admin.site.register(User, CustomUserAdmin)
+
 admin.site.register(Team)
-
