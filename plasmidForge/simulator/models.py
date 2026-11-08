@@ -3,15 +3,23 @@ from django.conf import settings
 from connexion.models import User   
 class Plasmid(models.Model):
     id_plasmid = models.CharField(max_length=10, primary_key=True)
-    name = models.CharField(max_length=200, unique=True)
+    name = models.CharField(max_length=200)
     type = models.CharField(max_length=100)
     sequence = models.TextField()
     length = models.PositiveIntegerField()
     accession = models.CharField(max_length=100, blank=True)
     organism = models.CharField(max_length=150, blank=True)
+    file_gb = models.FileField(upload_to="plasmids/genbank/", unique=True, blank=False, null=False)
 
     def __str__(self) :
         return self.name + " " + str(self.id_plasmid)
+
+
+class Correspondance(models.Model) :
+    owner = models.ForeignKey(User, on_delete=models.CASCADE)
+    is_public = models.BooleanField()
+    file_csv = models.FileField(upload_to="plasmids/mapping/", blank=False, null=False)
+    pk = models.CompositePrimaryKey("owner", "file_csv")
 
 
 """class CollectionPlasmids(models.Model):
@@ -34,15 +42,11 @@ class Template(models.Model) :
     file_csv = models.FileField()
     #pk = models.CompositePrimaryKey("name", "owner")
 
-class Correspondance(models.Model) :
-    owner = models.ForeignKey(User, on_delete=models.CASCADE)
-    file_csv = models.FileField()
-    #pk = models.CompositePrimaryKey("owner", "file_csv")
+
     
 class Results(models.Model) :
     #owner = models.ForeignKey(User, on_delete=models.CASCADE)
     result_file = models.FileField()
-    #pk = models.CompositePrimaryKey("owner", "file_csv")
     name_campaign = models.CharField(max_length=200, primary_key=True)
     template_file = models.ForeignKey(Template, on_delete=models.CASCADE)
     archive_seq = models.FileField()
