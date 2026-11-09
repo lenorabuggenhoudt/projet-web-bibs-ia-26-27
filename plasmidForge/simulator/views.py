@@ -33,6 +33,8 @@ def see_simulate_campagne(request) :
             return render(request, "simulator/see_simulate_campagne.html",
                           {"error": f"Le nom « {name} » existe déjà."})
 
+        concentration = request.POST.get("concentration_plasmid", "").strip()
+        concentration = float(concentration) if concentration else None
 
         # On rentre les infos dans la table Results ! (merci lenora pour les travaux)
         simulation = Results.objects.create(
@@ -42,7 +44,7 @@ def see_simulate_campagne(request) :
             file_corresp = file_corresp,
             amorce_PCR = amorce_PCR,
             enzymes = enzymes,
-            concentration_plasmid = concentration_plasmid
+            concentration_plasmid = concentration
         )
 
         # On redirect vers la pages resultats (quand on a cliqué sur submit du coup)

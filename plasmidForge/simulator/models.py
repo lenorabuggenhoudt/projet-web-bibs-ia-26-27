@@ -29,15 +29,16 @@ class Correspondance(models.Model) :
     proprietaire = models.ForeignKey(User, on_delete=models.CASCADE)
     file_zip = models.FileField(upload_to="collections/", unique=True, blank=False, null=False)"""
 
-class Results(models.Model) :
-    result_file = models.FileField()
-    name_campaign = models.CharField(max_length=200, primary_key=True)
-    template_file = models.FileField()
-    archive_seq = models.FileField()
-    file_corresp = models.FileField()
-    amorce_PCR = models.CharField(max_length=100)
-    enzymes = models.CharField(max_length=200)
-    concentration_plasmid = models.FloatField()
+class Results(models.Model):
+    name_campaign = models.CharField(max_length=200, unique=True)
+    result_file = models.FileField(upload_to="results/", blank=True)
+    template_file = models.FileField(upload_to="templates/")
+    archive_seq = models.FileField(upload_to="archives/")
+    file_corresp = models.FileField(upload_to="mappings/")
+    amorce_PCR = models.CharField(max_length=100, blank=True, default="")
+    enzymes = models.CharField(max_length=200, blank=True, default="")
+    concentration_plasmid = models.FloatField(null=True, blank=True)
+
 
 """class Plasmid_in_CollectionPlasmids(models.Model) :
     id_plasmid = models.ForeignKey(Plasmid, on_delete=models.CASCADE)
