@@ -37,19 +37,19 @@ class Command(BaseCommand):
                 self.stdout.write(f"Déjà importée : {folder.name}")
                 continue
 
-            shutil.make_archive("collections/" + folder.name, 'zip', folder.name)
+            shutil.make_archive(  format='zip', root_dir="../data_web/" + folder.name, base_name="../../plasmidForge/collections/" + folder.name +".zip")
             # Create collection
-            collection = CollectionPlasmids(
-                name=collection_name,
-                is_public=False,
-                proprietaire=owner
-            )
-
-            collection.file_zip.save(
-                f"{folder.name}.zip",
-                File(zip_buffer),
-                save=True
-            )
+            zip_path = "../collections/" + folder.name + ".zip"
+            with open(zip_path, "rb") as f:
+                collection, created = CollectionPlasmids.objects.update_or_create(
+                    name=collection_name,
+                    defaults={
+                        "file_zip": File(f, name=folder.stem + ".zip"),
+                        "is_public": False,
+                        "proprietaire": owner,
+                    },
+                )
+            
 
             self.stdout.write(
                 self.style.SUCCESS(f"Importée : {folder.name}")

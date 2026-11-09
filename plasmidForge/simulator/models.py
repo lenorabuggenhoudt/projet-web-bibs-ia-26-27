@@ -22,14 +22,14 @@ class Correspondance(models.Model) :
     pk = models.CompositePrimaryKey("owner", "file_csv")
 
 
-"""class CollectionPlasmids(models.Model):
+class CollectionPlasmids(models.Model):
     name = models.CharField(max_length=10, primary_key=True)
     is_public = models.BooleanField()
     date_creation = models.DateTimeField(auto_now_add=True)
     proprietaire = models.ForeignKey(User, on_delete=models.CASCADE)
-    file_zip = models.FileField(upload_to="collections/", unique=True, blank=False, null=False)"""
+    file_zip = models.FileField(unique=True, blank=False, null=False)
 
-class Results(models.Model) :
+"""class Results(models.Model) :
     result_file = models.FileField()
     name_campaign = models.CharField(max_length=200, primary_key=True)
     template_file = models.FileField()
@@ -37,7 +37,7 @@ class Results(models.Model) :
     file_corresp = models.FileField()
     amorce_PCR = models.CharField(max_length=100)
     enzymes = models.CharField(max_length=200)
-    concentration_plasmid = models.FloatField()
+    concentration_plasmid = models.FloatField()"""
 
 """class Plasmid_in_CollectionPlasmids(models.Model) :
     id_plasmid = models.ForeignKey(Plasmid, on_delete=models.CASCADE)
