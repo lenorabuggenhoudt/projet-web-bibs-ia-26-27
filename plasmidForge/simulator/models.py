@@ -3,7 +3,6 @@ from django.conf import settings
 from connexion.models import User   
 class Plasmid(models.Model):
     id_plasmid = models.CharField(max_length=10, primary_key=True)
-    name = models.CharField(max_length=200)
     type = models.CharField(max_length=100)
     sequence = models.TextField()
     length = models.PositiveIntegerField()
@@ -16,10 +15,12 @@ class Plasmid(models.Model):
 
 
 class Correspondance(models.Model) :
+    name_campagne = models.CharField(max_length=20, primary_key=True, default="")
     owner = models.ForeignKey(User, on_delete=models.CASCADE)
     is_public = models.BooleanField()
     file_csv = models.FileField(upload_to="plasmids/mapping/", blank=False, null=False)
-    pk = models.CompositePrimaryKey("owner", "file_csv")
+    #pk = models.CompositePrimaryKey("owner", "file_csv")
+    dict_plasmids_in = models.JSONField(default=dict) # dict id_plasmids : name in the file
 
 
 class CollectionPlasmids(models.Model):
@@ -27,32 +28,38 @@ class CollectionPlasmids(models.Model):
     is_public = models.BooleanField()
     date_creation = models.DateTimeField(auto_now_add=True)
     proprietaire = models.ForeignKey(User, on_delete=models.CASCADE)
-    file_zip = models.FilePathField( unique=True, blank=False, null=False)
+    path_zip = models.FilePathField( unique=True, blank=False, null=False)
+    list_id_plasmids_in = models.JSONField(default=[]) # liste des plasmids in the collection
 
-"""class Results(models.Model) :
-    result_file = models.FileField()
-    name_campaign = models.CharField(max_length=200, primary_key=True)
-    template_file = models.FileField()
-    archive_seq = models.FileField()
-    file_corresp = models.FileField()
-    amorce_PCR = models.CharField(max_length=100)
-    enzymes = models.CharField(max_length=200)
-    concentration_plasmid = models.FloatField()"""
+class Concentrations(models.Model) :
+    name = models.CharField(max_length=10, primary_key=True)
+    is_public = models.BooleanField(default=False)
+    file_csv = models.FileField(upload_to="plasmids/concentration/", blank=False, null=False)
 
-"""class Plasmid_in_CollectionPlasmids(models.Model) :
-    id_plasmid = models.ForeignKey(Plasmid, on_delete=models.CASCADE)
-    id_collection = models.ForeignKey(CollectionPlasmids, on_delete=models.CASCADE)
-    #pk = models.CompositePrimaryKey("id_plasmid", "id_collection")
-    
-    
 class Template(models.Model) :
-    name = models.CharField(max_length=20)
+    name = models.CharField(max_length=20, primary_key=True)
     owner = models.ForeignKey(User, on_delete=models.CASCADE)
-    is_public = models.BooleanField()
+    is_public = models.BooleanField(default=False)
     file_csv = models.FileField()
     #pk = models.CompositePrimaryKey("name", "owner")
 
+class Resultats(models.Model) :
+    name_campagne = models.CharField(max_length=20, primary_key=True, default="")
+    file_res = models.FileField(upload_to="results/", blank=False, null=False)
 
+class Campagne(models.Model) :
+    name = models.CharField(max_length=20, primary_key=True)
+    template = models.ForeignKey(Template, on_delete=models.CASCADE)
+    collection = models.ForeignKey(CollectionPlasmids, on_delete=models.CASCADE)
+    correspondance = models.ForeignKey(Correspondance, on_delete=models.CASCADE)
+    concentration = models.ForeignKey(Concentrations, on_delete=models.CASCADE)
+    amorce = models.CharField(max_length=100, default="")
+    enzyme = models.CharField(max_length=100, default="")
+    owner = models.ForeignKey(User, on_delete=models.CASCADE)
+    is_public = models.BooleanField(default=False)
+
+
+"""
     
 class Results(models.Model) :
     #owner = models.ForeignKey(User, on_delete=models.CASCADE)
@@ -63,7 +70,7 @@ class Results(models.Model) :
     file_corresp = models.ForeignKey(Correspondance, on_delete=models.CASCADE)
     amorce_PCR = models.CharField(max_length=100)
     enzymes = models.CharField(max_length=200)
-    concentration_plasmid = models.FloatField()
+    concentration_plasmid = models.FloatField()"""
 
 
 
