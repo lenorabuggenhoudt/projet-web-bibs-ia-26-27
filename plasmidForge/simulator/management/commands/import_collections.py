@@ -37,18 +37,29 @@ class Command(BaseCommand):
                 self.stdout.write(f"Déjà importée : {folder.name}")
                 continue
 
-            shutil.make_archive(  format='zip', root_dir="../data_web/" + folder.name, base_name="../../plasmidForge/collections/" + folder.name +".zip")
+            shutil.make_archive(  format='zip', root_dir="../data_web/" + folder.name, base_name="../plasmidForge/collections/" + folder.name)
             # Create collection
-            zip_path = "../collections/" + folder.name + ".zip"
+            zip_path = "../plasmidForge/collections/" + folder.name +".zip"
             with open(zip_path, "rb") as f:
-                collection, created = CollectionPlasmids.objects.update_or_create(
-                    name=collection_name,
-                    defaults={
-                        "file_zip": File(f, name=folder.stem + ".zip"),
-                        "is_public": False,
-                        "proprietaire": owner,
-                    },
-                )
+
+                if folder.name == "pYS" or folder.name == "pYTK" :
+                    collection, created = CollectionPlasmids.objects.update_or_create(
+                        name=collection_name,
+                        defaults={
+                            "file_zip": Path("../plasmidForge/collections/" + folder.name + ".zip"),
+                            "is_public": True,
+                            "proprietaire": owner,
+                        },
+                    )
+                else : 
+                    collection, created = CollectionPlasmids.objects.update_or_create(
+                        name=collection_name,
+                        defaults={
+                            "file_zip": Path("../plasmidForge/collections/" + folder.name + ".zip"),
+                            "is_public": False,
+                            "proprietaire": owner,
+                        },
+                    )
             
 
             self.stdout.write(

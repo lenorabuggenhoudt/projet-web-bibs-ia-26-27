@@ -27,7 +27,7 @@ class CollectionPlasmids(models.Model):
     is_public = models.BooleanField()
     date_creation = models.DateTimeField(auto_now_add=True)
     proprietaire = models.ForeignKey(User, on_delete=models.CASCADE)
-    file_zip = models.FileField(unique=True, blank=False, null=False)
+    file_zip = models.FilePathField( unique=True, blank=False, null=False)
 
 """class Results(models.Model) :
     result_file = models.FileField()
