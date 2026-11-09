@@ -1,8 +1,11 @@
 from django.shortcuts import render
-
+from .models import User
 # Create your views here.
 def home(request):
-    return render(request, "connexion/home_connexion.html", {})
+    context = {
+        'users' : User.objects.all()
+    }
+    return render(request, "connexion/home_connexion.html", context)
 
 def login(request) :
     return render(request, "connexion/login_template.html", {})

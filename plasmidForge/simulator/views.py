@@ -1,8 +1,8 @@
+
 from django.shortcuts import render, redirect, get_object_or_404
 from .models import Results
 
 
-# Create your views here.
 def home(request):
     return render(request, "simulator/home_simulator.html", {})
 
@@ -10,7 +10,7 @@ def see_public_campagne_template(request) :
     return render(request, "simulator/see_public_templates.html", {})
 
 def see_plasmid(request) :
-    return render(request, "simulator/see_plasmids.html", context)
+    return render(request, "simulator/see_plasmids.html", {})
 
 def see_simulate_campagne(request) :
     
