@@ -1,25 +1,17 @@
-<!DOCTYPE html>
-<html>
-<head>
-    <title>Résultats</title>
-</head>
-<body>
-    <h1>Résultats de la campagne : {{ data.name_campaign }}</h1>
+<h1>Résultats de la campagne : {{ simulation.name_campaign }}</h1>
 
-    <h2>Paramètres</h2>
-    <ul>
-        <li>Amorces PCR : {{ data.amorces_PCR }}</li>
-        <li>Enzymes : {{ data.enzymes }}</li>
-        <li>Concentration : {{ data.concentration_plasmid }}</li>
-    </ul>
+<h2>Paramètres</h2>
+<ul>
+    <li>Amorces PCR : {{ simulation.amorce_PCR }}</li>
+    <li>Enzymes : {{ simulation.enzymes }}</li>
+    <li>Concentration : {{ simulation.concentration_plasmid }}</li>
+</ul>
 
-    <h2>Fichiers reçus</h2>
-    <ul>
-        <li>Template : {{ data.template_file }}</li>
-        <li>Archive de séquences : {{ data.archive_sequence }}</li>
-        <li>Fichier de correspondance : {{ data.file_corresp }}</li>
-    </ul>
+<h2>Fichiers</h2>
+<ul>
+    <li>Template : {{ simulation.template_file.name }}</li>
+    <li>Archive de séquences : {{ simulation.archive_seq.name }}</li>
+    <li>Fichier de correspondance : {{ simulation.file_corresp.name }}</li>
+</ul>
 
-    <a href="{% url 'simulate-campagne' %}">Nouvelle simulation</a>
-</body>
-</html>
+<a href="{% url 'simulate-campagne' %}">Nouvelle simulation</a>
