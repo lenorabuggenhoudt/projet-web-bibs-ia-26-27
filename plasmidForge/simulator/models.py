@@ -3,7 +3,6 @@ from django.conf import settings
 from connexion.models import User   
 class Plasmid(models.Model):
     id_plasmid = models.CharField(max_length=10, primary_key=True)
-    type = models.CharField(max_length=100)
     sequence = models.TextField()
     length = models.PositiveIntegerField()
     accession = models.CharField(max_length=100, blank=True)
@@ -29,7 +28,7 @@ class CollectionPlasmids(models.Model):
     date_creation = models.DateTimeField(auto_now_add=True)
     proprietaire = models.ForeignKey(User, on_delete=models.CASCADE)
     path_zip = models.FilePathField( unique=True, blank=False, null=False)
-    list_id_plasmids_in = models.JSONField(default=[]) # liste des plasmids in the collection
+    list_id_plasmids_in = models.JSONField(default=list) # liste des plasmids in the collection
 
 class Concentrations(models.Model) :
     name = models.CharField(max_length=10, primary_key=True)

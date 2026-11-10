@@ -31,8 +31,6 @@ class Command(BaseCommand):
                         plasmid, created = Plasmid.objects.update_or_create(
                             id_plasmid=plasmid_id,
                             defaults={
-                                #"name": file.stem,
-                                "type": record.annotations.get("molecule_type", "unknown"),
                                 "sequence": str(record.seq),
                                 "length": len(record.seq),
                                 "accession": record.annotations.get("accessions", [""])[0],

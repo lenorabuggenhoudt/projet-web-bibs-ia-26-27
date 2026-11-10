@@ -46,7 +46,7 @@ class Command(BaseCommand):
                     collection, created = CollectionPlasmids.objects.update_or_create(
                         name=collection_name,
                         defaults={
-                            "file_zip": Path("../plasmidForge/collections/" + folder.name + ".zip"),
+                            "path_zip": Path("../plasmidForge/collections/" + folder.name + ".zip"),
                             "is_public": True,
                             "proprietaire": owner,
                         },
@@ -55,7 +55,7 @@ class Command(BaseCommand):
                     collection, created = CollectionPlasmids.objects.update_or_create(
                         name=collection_name,
                         defaults={
-                            "file_zip": Path("../plasmidForge/collections/" + folder.name + ".zip"),
+                            "path_zip": Path("../plasmidForge/collections/" + folder.name + ".zip"),
                             "is_public": False,
                             "proprietaire": owner,
                         },
