@@ -1,6 +1,7 @@
 from django.db import models
 from django.conf import settings
-from connexion.models import User   
+from connexion.models import User 
+
 class Plasmid(models.Model):
     id_plasmid = models.CharField(max_length=10, primary_key=True)
     sequence = models.TextField()
@@ -39,7 +40,7 @@ class Template(models.Model) :
     name = models.CharField(max_length=20, primary_key=True)
     owner = models.ForeignKey(User, on_delete=models.CASCADE)
     is_public = models.BooleanField(default=False)
-    file_csv = models.FileField()
+    file_csv = models.FileField(upload_to="campagnes/templates/")
     #pk = models.CompositePrimaryKey("name", "owner")
 
 class Resultats(models.Model) :
@@ -51,9 +52,9 @@ class Campagne(models.Model) :
     template = models.ForeignKey(Template, on_delete=models.CASCADE)
     collection = models.ForeignKey(CollectionPlasmids, on_delete=models.CASCADE)
     correspondance = models.ForeignKey(Correspondance, on_delete=models.CASCADE)
-    concentration = models.ForeignKey(Concentrations, on_delete=models.CASCADE)
-    amorce = models.CharField(max_length=100, default="")
-    enzyme = models.CharField(max_length=100, default="")
+    #concentration = models.ForeignKey(Concentrations, on_delete=models.CASCADE)
+    #amorce = models.CharField(max_length=100, default="")
+    #enzyme = models.CharField(max_length=100, default="")
     owner = models.ForeignKey(User, on_delete=models.CASCADE)
     is_public = models.BooleanField(default=False)
 
