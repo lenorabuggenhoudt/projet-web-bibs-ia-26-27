@@ -141,9 +141,10 @@ class Command(BaseCommand):
             else :
                 zip_folder = list(folder.glob("*.zip"))
                 if zip_folder:
+                    print("Recognize plasmids.zip")
                     zip_path = zip_folder[0]
                     collection_name = zip_path.stem[:10]
-
+                    print(collection_name, zip_path)
                     # Décompression dans sous folder temporaire
                     extract_dir = folder / (zip_path.stem + "_extracted")
                     with ZipFile(zip_path) as z:
@@ -164,6 +165,7 @@ class Command(BaseCommand):
                             "list_id_plasmids_in": list_id_plasmids_in,
                         },
                     )
+                    print("created")
                 else : 
                     collection, created = CollectionPlasmids.objects.update_or_create(
                         name=collection_name,
@@ -174,11 +176,13 @@ class Command(BaseCommand):
                             "list_id_plasmids_in": list_id_plasmids_in,
                         },
                     )
+                    print("created")
             
 
             self.stdout.write(
                 self.style.SUCCESS(f"Importée : {folder.name}")
             )
+            print("returns : ", collection_name)
             return collection_name
             
         # ---
@@ -191,6 +195,7 @@ class Command(BaseCommand):
             
             for file in folder.glob("Campaign*"):
                 template_name = file.name
+                name_campagne = file.stem
                 try:
                     # Check if already imported
                     existing = Template.objects.filter(
@@ -222,7 +227,7 @@ class Command(BaseCommand):
                 except Exception as e:
                     self.stdout.write( self.style.ERROR(f"Erreur avec {file.name} : {e}") )
                 
-            return template_name # normalement un seul element par folder
+            return name_campagne, template_name # normalement un seul element par folder
 
         # ---
 
@@ -231,16 +236,57 @@ class Command(BaseCommand):
 
         # ---
 
-        def import_concentrations() :
-            return
+        def import_concentrations(folder, name_campagne) :
+            """ 
+            Import all the concentrations files (called *concentration_updated*) from the folder given in parameter. 
+            Add them to the Concentrations model
+            """
+            concentration_name = name_campagne
+            print("Name : ", concentration_name)
+            exist = False
+            for file in folder.glob("*concentrations_updated*"):
+                print("Enterrrrrrrrrrrrrrrr")
+                exist = True
+                try:
+                    # Check if already imported
+                    existing = Concentrations.objects.filter(
+                        owner=owner,
+                        file_csv=f"campagnes/concentrations/{concentration_name}"
+                    ).first()
+
+                    if existing:
+                        self.stdout.write(f"Déjà importé : {concentration_name}")
+                        continue
+
+                    # Import the CSV file
+                    with open(file, "rb") as cor_file:
+                        
+                        concentration = Concentrations(
+                            owner=owner,
+                            is_public=True,
+                            name = concentration_name,
+                        )
+                        concentration.file_csv.save(
+                            concentration_name,
+                            File(cor_file),
+                            save=True
+                        )
+
+                    self.stdout.write(
+                        self.style.SUCCESS(f"Importé : {concentration_name}"))
+                
+                except Exception as e:
+                    self.stdout.write( self.style.ERROR(f"Erreur avec {concentration_name} : {e}") )
+                
+            return exist, concentration_name # normalement un seul element par folder
 
         # ---
 
         def import_campaign(f) :
-            nom_template = import_templates(f)
+            nom_campagne, nom_template = import_templates(f)
             #primers = import_primers(f)
-            #concentrations = import_concentrations(f)
-            mapping = import_correspondance(f, name_campagne = nom_template)
+            concentration_exist, concentration_name = import_concentrations(f, name_campagne = nom_campagne)
+            mapping = import_correspondance(f, name_campagne = nom_campagne)
             collections = import_collections(f, zipped=True)
 
             existing = Campagne.objects.filter(
@@ -254,23 +300,42 @@ class Command(BaseCommand):
 
             # Récuperation instances
             template = Template.objects.filter(name=nom_template).first()
-            collection = CollectionPlasmids.objects.filter(name=collections).first()
-            correspondance = Correspondance.objects.filter(name_campagne=nom_template).first()
+            collection = CollectionPlasmids.objects.filter(name=nom_campagne).first()
+            print(collection)
+            correspondance = Correspondance.objects.filter(name_campagne=nom_campagne).first()
+            print(correspondance)
+            if concentration_exist :
+                concentration = Concentrations.objects.filter(name=concentration_name).first()
         
-            correspondance = Campagne.objects.update_or_create(
-                    name = nom_template,
-                    defaults = {
-                    "template" : template,
-                    "collection" : collection,
-                    "correspondance" : correspondance,
-                    #"concentration" : "", # à changer
-                    #"amorce" : "", # à changer
-                    #"enzyme" : "", # à changer
-                    "owner" : owner,
-                    "is_public" : True},
-            )
-            self.stdout.write(
-                self.style.SUCCESS(f"Importé : {nom_template}"))
+                correspondance = Campagne.objects.update_or_create(
+                        name = nom_template,
+                        defaults = {
+                        "template" : template,
+                        "collection" : collection,
+                        "correspondance" : correspondance,
+                        "concentration" : concentration, # à changer
+                        #"amorce" : "", # à changer
+                        #"enzyme" : "", # à changer
+                        "owner" : owner,
+                        "is_public" : True},
+                )
+                self.stdout.write(
+                    self.style.SUCCESS(f"Importé : {nom_template}"))
+            else :
+                correspondance = Campagne.objects.update_or_create(
+                        name = nom_template,
+                        defaults = {
+                        "template" : template,
+                        "collection" : collection,
+                        "correspondance" : correspondance,
+                        #"amorce" : "", # à changer
+                        #"enzyme" : "", # à changer
+                        "owner" : owner,
+                        "is_public" : True},
+                )
+                self.stdout.write(
+                    self.style.SUCCESS(f"Importé : {nom_template}"))
+
             
 
 
@@ -282,11 +347,11 @@ class Command(BaseCommand):
         # ---
         current_dir = "../data_web/"
         # folder all
-        import_plamids(Path(current_dir + "all"))
+        #import_plamids(Path(current_dir + "all"))
 
         # folders p*
-        for f in ["pMISC", "pMYTK", "pYS", "pYTK" ] : # all the folders containing plasmids, are collections
-            import_collections(Path(current_dir + f))
+        #for f in ["pMISC", "pMYTK", "pYS", "pYTK" ] : # all the folders containing plasmids, are collections
+            #import_collections(Path(current_dir + f))
 
         # folders assembly*, pour les campagnes
         for f in ["Simple_assembly", "Typed_assembly"] :

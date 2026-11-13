@@ -33,8 +33,15 @@ class CollectionPlasmids(models.Model):
 
 class Concentrations(models.Model) :
     name = models.CharField(max_length=10, primary_key=True)
+    owner = models.ForeignKey(User, on_delete=models.CASCADE, null=False)
     is_public = models.BooleanField(default=False)
-    file_csv = models.FileField(upload_to="plasmids/concentration/", blank=False, null=False)
+    file_csv = models.FileField(upload_to="campagnes/concentrations/")
+
+class Primers(models.Model) :
+    name = models.CharField(max_length=10, primary_key=True)
+    owner = models.ForeignKey(User, on_delete=models.CASCADE)
+    is_public = models.BooleanField(default=False)
+    file_csv = models.FileField(upload_to="campagnes/primers/", blank=False, null=False)
 
 class Template(models.Model) :
     name = models.CharField(max_length=20, primary_key=True)
@@ -52,8 +59,8 @@ class Campagne(models.Model) :
     template = models.ForeignKey(Template, on_delete=models.CASCADE)
     collection = models.ForeignKey(CollectionPlasmids, on_delete=models.CASCADE)
     correspondance = models.ForeignKey(Correspondance, on_delete=models.CASCADE)
-    #concentration = models.ForeignKey(Concentrations, on_delete=models.CASCADE)
-    #amorce = models.CharField(max_length=100, default="")
+    concentration = models.ForeignKey(Concentrations, on_delete=models.CASCADE, default=None, null=True)
+    #primer = models.(max_length=100, default="")
     #enzyme = models.CharField(max_length=100, default="")
     owner = models.ForeignKey(User, on_delete=models.CASCADE)
     is_public = models.BooleanField(default=False)
