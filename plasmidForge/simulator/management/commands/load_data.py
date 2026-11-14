@@ -127,8 +127,8 @@ class Command(BaseCommand):
             Ajoute dans la database
             Return nom de la collection
             """
-            collection_name = folder.name[:10]
-            
+            collection_name = folder.stem
+           
             # Check if collection already exists
             if CollectionPlasmids.objects.filter(name=collection_name).exists():
                 self.stdout.write(f"Déjà importée : {folder.name}")
@@ -141,10 +141,8 @@ class Command(BaseCommand):
             else :
                 zip_folder = list(folder.glob("*.zip"))
                 if zip_folder:
-                    print("Recognize plasmids.zip")
                     zip_path = zip_folder[0]
-                    collection_name = zip_path.stem[:10]
-                    print(collection_name, zip_path)
+                    #collection_name = zip_path.stem[:10]
                     # Décompression dans sous folder temporaire
                     extract_dir = folder / (zip_path.stem + "_extracted")
                     with ZipFile(zip_path) as z:
@@ -165,7 +163,6 @@ class Command(BaseCommand):
                             "list_id_plasmids_in": list_id_plasmids_in,
                         },
                     )
-                    print("created")
                 else : 
                     collection, created = CollectionPlasmids.objects.update_or_create(
                         name=collection_name,
@@ -176,13 +173,10 @@ class Command(BaseCommand):
                             "list_id_plasmids_in": list_id_plasmids_in,
                         },
                     )
-                    print("created")
-            
-
+        
             self.stdout.write(
                 self.style.SUCCESS(f"Importée : {folder.name}")
             )
-            print("returns : ", collection_name)
             return collection_name
             
         # ---
@@ -231,8 +225,47 @@ class Command(BaseCommand):
 
         # ---
 
-        def import_primers() :
-            return
+        def import_primers(folder, name_campagne) :
+            """ 
+            Import all the primers files (called *primer*) from the folder given in parameter. 
+            Add them to the Primers model
+            """
+            primer_name = name_campagne
+            exist = False
+            for file in folder.glob("*primer*.csv"):
+                exist = True
+                try:
+                    # Check if already imported
+                    existing = Primers.objects.filter(
+                        owner=owner,
+                        file_csv=f"campagnes/primers/{primer_name}"
+                    ).first()
+
+                    if existing:
+                        self.stdout.write(f"Déjà importé : {primer_name}")
+                        continue
+
+                    # Import the CSV file
+                    with open(file, "rb") as cor_file:
+                        
+                        primer = Primers(
+                            owner=owner,
+                            is_public=True,
+                            name = primer_name,
+                        )
+                        primer.file_csv.save(
+                            primer_name,
+                            File(cor_file),
+                            save=True
+                        )
+
+                    self.stdout.write(
+                        self.style.SUCCESS(f"Importé : {primer_name}"))
+                
+                except Exception as e:
+                    self.stdout.write( self.style.ERROR(f"Erreur avec {primer_name} : {e}") )
+                
+            return exist, primer_name # normalement un seul element par folder
 
         # ---
 
@@ -242,10 +275,8 @@ class Command(BaseCommand):
             Add them to the Concentrations model
             """
             concentration_name = name_campagne
-            print("Name : ", concentration_name)
             exist = False
             for file in folder.glob("*concentrations_updated*"):
-                print("Enterrrrrrrrrrrrrrrr")
                 exist = True
                 try:
                     # Check if already imported
@@ -284,10 +315,12 @@ class Command(BaseCommand):
 
         def import_campaign(f) :
             nom_campagne, nom_template = import_templates(f)
-            #primers = import_primers(f)
+            primer_exist, primer_name = import_primers(f, name_campagne=nom_campagne)
             concentration_exist, concentration_name = import_concentrations(f, name_campagne = nom_campagne)
+            
             mapping = import_correspondance(f, name_campagne = nom_campagne)
             collections = import_collections(f, zipped=True)
+
 
             existing = Campagne.objects.filter(
                 owner=owner,
@@ -300,41 +333,71 @@ class Command(BaseCommand):
 
             # Récuperation instances
             template = Template.objects.filter(name=nom_template).first()
-            collection = CollectionPlasmids.objects.filter(name=nom_campagne).first()
-            print(collection)
+            collection = CollectionPlasmids.objects.filter(name=collections).first()
             correspondance = Correspondance.objects.filter(name_campagne=nom_campagne).first()
-            print(correspondance)
+
+            # selon les options
             if concentration_exist :
                 concentration = Concentrations.objects.filter(name=concentration_name).first()
-        
-                correspondance = Campagne.objects.update_or_create(
-                        name = nom_template,
+                if primer_exist :
+                    primer = Primers.objects.filter(name=primer_name).first()
+                    campagne = Campagne.objects.update_or_create(
+                        name = nom_campagne,
                         defaults = {
                         "template" : template,
                         "collection" : collection,
                         "correspondance" : correspondance,
-                        "concentration" : concentration, # à changer
-                        #"amorce" : "", # à changer
+                        "concentration" : concentration, 
+                        "primer" : primer,
                         #"enzyme" : "", # à changer
                         "owner" : owner,
                         "is_public" : True},
-                )
-                self.stdout.write(
-                    self.style.SUCCESS(f"Importé : {nom_template}"))
+                    )
+                    self.stdout.write(
+                        self.style.SUCCESS(f"Importé")) 
+                else : 
+                    campagne = Campagne.objects.update_or_create(
+                            name = nom_campagne,
+                            defaults = {
+                            "template" : template,
+                            "collection" : collection,
+                            "correspondance" : correspondance,
+                            "concentration" : concentration, 
+                            #"enzyme" : "", # à changer
+                            "owner" : owner,
+                            "is_public" : True},
+                    )
+                    self.stdout.write(
+                        self.style.SUCCESS(f"Importé"))
             else :
-                correspondance = Campagne.objects.update_or_create(
-                        name = nom_template,
+                if primer_exist :
+                    primer = Primers.objects.filter(name=primer_name).first()
+                    campagne = Campagne.objects.update_or_create(
+                        name = nom_campagne,
                         defaults = {
                         "template" : template,
                         "collection" : collection,
                         "correspondance" : correspondance,
-                        #"amorce" : "", # à changer
+                        "primer" : primer,
                         #"enzyme" : "", # à changer
                         "owner" : owner,
                         "is_public" : True},
-                )
-                self.stdout.write(
-                    self.style.SUCCESS(f"Importé : {nom_template}"))
+                    )
+                    self.stdout.write(
+                        self.style.SUCCESS(f"Importé : {nom_template}"))
+                else :
+                    campagne = Campagne.objects.update_or_create(
+                            name = nom_campagne,
+                            defaults = {
+                            "template" : template,
+                            "collection" : collection,
+                            "correspondance" : correspondance,
+                            #"enzyme" : "", # à changer
+                            "owner" : owner,
+                            "is_public" : True},
+                    )
+                    self.stdout.write(
+                        self.style.SUCCESS(f"Importé : {nom_template}"))
 
             
 
@@ -347,11 +410,11 @@ class Command(BaseCommand):
         # ---
         current_dir = "../data_web/"
         # folder all
-        #import_plamids(Path(current_dir + "all"))
+        import_plamids(Path(current_dir + "all"))
 
         # folders p*
-        #for f in ["pMISC", "pMYTK", "pYS", "pYTK" ] : # all the folders containing plasmids, are collections
-            #import_collections(Path(current_dir + f))
+        for f in ["pMISC", "pMYTK", "pYS", "pYTK" ] : # all the folders containing plasmids, are collections
+            import_collections(Path(current_dir + f))
 
         # folders assembly*, pour les campagnes
         for f in ["Simple_assembly", "Typed_assembly"] :

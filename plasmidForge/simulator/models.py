@@ -60,7 +60,7 @@ class Campagne(models.Model) :
     collection = models.ForeignKey(CollectionPlasmids, on_delete=models.CASCADE)
     correspondance = models.ForeignKey(Correspondance, on_delete=models.CASCADE)
     concentration = models.ForeignKey(Concentrations, on_delete=models.CASCADE, default=None, null=True)
-    #primer = models.(max_length=100, default="")
+    primer = models.ForeignKey(Primers, on_delete=models.CASCADE, max_length=100, default=None, null=True)
     #enzyme = models.CharField(max_length=100, default="")
     owner = models.ForeignKey(User, on_delete=models.CASCADE)
     is_public = models.BooleanField(default=False)
