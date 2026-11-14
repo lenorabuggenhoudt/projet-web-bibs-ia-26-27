@@ -21,8 +21,8 @@ class UserManager(BaseUserManager):
         return self.create_user(email, password, **extra_fields)
 
 class User(AbstractBaseUser, PermissionsMixin):
-    name = models.CharField(max_length=20)
-    prenom = models.CharField(max_length=20)
+    last_name = models.CharField(max_length=20)
+    first_name = models.CharField(max_length=20)
     email = models.EmailField(max_length=50, primary_key=True)  # PK = email
     is_superuser = models.BooleanField(default=False)           # Django admin
     is_active = models.BooleanField(default=True)
@@ -31,10 +31,10 @@ class User(AbstractBaseUser, PermissionsMixin):
     objects = UserManager()
 
     USERNAME_FIELD = "email"
-    REQUIRED_FIELDS = ["name", "prenom"]
+    REQUIRED_FIELDS = ["last_name", "first_name"]
 
     def __str__(self):
-        return f"{self.prenom} {self.name} {self.email} {self.password}"
+        return f"{self.first_name} {self.last_name} {self.email} {self.password}"
 
 class Team(models.Model) :
     name_team = models.CharField(max_length=50)

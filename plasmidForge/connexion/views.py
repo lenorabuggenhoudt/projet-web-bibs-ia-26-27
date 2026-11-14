@@ -16,7 +16,7 @@ def login(request) :
             #login user 
             user = form.get_user()
             auth_login(request, user)
-            return redirect("/simulator")
+            return redirect("/") # redirect to the homepage
     else : 
         form = AuthenticationForm()
     return render(request, "connexion/login_template.html", {"form" : form})
@@ -33,3 +33,8 @@ def create_account(request) :
     else : 
         form = CustomUserCreationForm()
     return render(request, "connexion/createaccount_template.html", {"form": form})
+
+def logout(request) :
+    logout_auth(request)
+    return redirect("/")
+
