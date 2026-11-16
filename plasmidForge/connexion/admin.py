@@ -14,18 +14,18 @@ class CustomUserAdmin(UserAdmin):
 
     ordering = ("email",)
 
-    list_display = ("email", "prenom", "name", "is_staff", "is_superuser")
+    list_display = ("email", "first_name", "last_name", "is_staff", "is_superuser")
 
     fieldsets = (
         (None, {"fields": ("email", "password")}),
-        ("Informations personnelles", {"fields": ("prenom", "name")}),
+        ("Informations personnelles", {"fields": ("first_name", "last_name")}),
         ("Permissions", {"fields": ("is_active", "is_staff", "is_superuser", "groups", "user_permissions")}),
     )
 
     add_fieldsets = (
         (None, {
             "classes": ("wide",),
-            "fields": ("email", "prenom", "name", "password1", "password2"),
+            "fields": ("email", "first_name", "last_name", "password1", "password2"),
         }),
     )
 
