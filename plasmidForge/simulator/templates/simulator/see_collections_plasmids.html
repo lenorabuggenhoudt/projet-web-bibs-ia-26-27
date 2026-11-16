@@ -11,7 +11,7 @@
         <h3> -- </h3>
         <h3>{{ c.name }}</h3> 
         <p>Creation date : {{ c.date_creation }}</p>
-        <p>Owner: {{ c.proprietaire.name }}</p>  
+        <p>Owner: {{ c.proprietaire.first_name }} {{ c.proprietaire.last_name}}</p>  
         <p>Contains : {{ c.list_id_plasmids_in }}</p>  
         <a href="{% url 'download_collection' c.name %}">
         <button type="button">Download Collection</button>
