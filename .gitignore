@@ -7,6 +7,6 @@ staticfiles/
 media/
 .env
 plasmids/*
-simulator/plasmids/*
-simulator/campagnes/*
-simulator/collections/*
+plasmidForge/plasmids/*
+plasmidForge/campagnes/*
+plasmidForge/collections/*
