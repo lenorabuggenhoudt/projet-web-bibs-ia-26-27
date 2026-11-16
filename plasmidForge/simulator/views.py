@@ -1,6 +1,7 @@
 import os
+from pathlib import Path
 from django.shortcuts import render
-from .models import CollectionPlasmids
+from .models import CollectionPlasmids, Template
 from django.http import FileResponse, Http404
 from django.shortcuts import get_object_or_404
 
@@ -9,7 +10,35 @@ def home(request):
     return render(request, "simulator/home_simulator.html", {})
 
 def see_public_campagne_template(request) :
-    return render(request, "simulator/see_public_templates.html", {})
+    templates = Template.objects.all()
+    if request.user.is_authenticated :
+        visible_templates = [t for t in templates if (t.is_public or t.owner == request.user)] # à vérifier
+    else :
+        visible_templates = [t for t in templates if t.is_public]
+    context = { 'templates' : visible_templates }
+    return render(request, "simulator/see_public_templates.html", context)
+
+def download_template(request, template_name) :
+    print("Template name : ", template_name)
+    template = get_object_or_404(
+        Template,
+        name=template_name
+    )
+    # Check droits d'accès
+    if not template.is_public:
+        if not request.user.is_authenticated:
+            raise Http404("Template not found")
+        if template.proprietaire != request.user :
+            raise Http404("Template not found")
+
+    if not template.file_csv:
+        raise Http404("Template file not found")
+
+    return FileResponse(
+        template.file_csv.open("rb"),
+        as_attachment=True,
+        filename=Path(template.file_csv.name).name
+    )
 
 def see_plasmid(request) :
     return render(request, "simulator/see_plasmids.html", {})
