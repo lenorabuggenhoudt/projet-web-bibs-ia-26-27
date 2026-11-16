@@ -54,9 +54,15 @@ def see_collections_plasmids(request) :
 def download_collection(request, collection_name) :
     collection = get_object_or_404(
         CollectionPlasmids,
-        name=collection_name,
-        is_public=True # à changer pour autoriser aussi l'utilisateur actuel
+        name=collection_name
     )
+    # Check droits d'accès
+    if not collection.is_public:
+        if not request.user.is_authenticated:
+            raise Http404("Collection not found")
+        if collection.proprietaire != request.user :
+            raise Http404("Collection not found")
+
     file_path = collection.path_zip
 
     if not os.path.isfile(file_path):
