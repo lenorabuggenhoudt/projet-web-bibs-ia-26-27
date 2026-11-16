@@ -6,5 +6,15 @@
 </head>
 <body>
     <h1>Find all public campagnes templates here </h1>
+    {% for t in templates %}
+    <div>
+        <h3> -- </h3>
+        <h3>{{ t.name }}</h3> 
+        <p>Owner: {{ t.owner.first_name }} {{ t.owner.last_name}}</p>   
+        <a href="{% url 'download_template' t.name %}">
+        <button type="button">Download Template</button>
+        </a>
+    </div>
+{% endfor %}
 </body>
 </html>
