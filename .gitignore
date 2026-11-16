@@ -6,3 +6,7 @@ db.sqlite3
 staticfiles/
 media/
 .env
+plasmids/*
+plasmidForge/simulator/plasmids/*
+plasmidForge/simulator/campagnes/*
+plasmidForge/simulator/collections/*
