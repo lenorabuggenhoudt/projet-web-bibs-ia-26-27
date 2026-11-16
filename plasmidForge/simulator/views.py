@@ -56,12 +56,10 @@ def download_collection(request, collection_name) :
         CollectionPlasmids,
         name=collection_name
     )
-
-    # Check permissions
+    # Check droits d'accès
     if not collection.is_public:
         if not request.user.is_authenticated:
             raise Http404("Collection not found")
-
         if collection.proprietaire != request.user :
             raise Http404("Collection not found")
 
