@@ -1,0 +1,41 @@
+{% load static %}<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>{% block title %}PlasmidForge{% endblock %}</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="{% static 'css/style.css' %}">
+</head>
+<body>
+
+<header class="perso-header">
+    <a class="perso-brand" href="{% url 'homepage' %}">PlasmidForge</a>
+
+    <nav class="perso-nav">
+        <a href="{% url 'simulator-home' %}" {% if '/simulator/' in request.path %}class="is-active"{% endif %}>Simulator</a>
+        <a href="{% url 'designer-home' %}" {% if '/designer/' in request.path %}class="is-active"{% endif %}>Designer</a>
+    </nav>
+</header>
+
+<div class="perso-lane"></div>
+
+<main class="perso-main">
+    {% if messages %}
+    <ul class="perso-messages">
+        {% for message in messages %}<li>{{ message }}</li>{% endfor %}
+    </ul>
+    {% endif %}
+
+    {% block content %}{% endblock %}
+</main>
+
+<footer class="perso-footer">
+    <img class="perso-banner" src="{% static 'secretdefoufou.png' %}">
+    <p>PlasmidForge — assemblages MoClo / Golden Gate, autour d'InSillyClo. M2 BIBS-IA, Université Paris-Saclay.</p>
+</footer>
+
+</body>
+</html>

@@ -1,39 +1,55 @@
-<!DOCTYPE html>
-<html>
-<head>
-    <title>PlasmidForge</title>
-    <style>
-        .btn {
-            display: inline-block;
-            padding: 12px 24px;
-            margin: 8px;
-            background: #54925c;
-            color: rgb(70, 69, 69);
-            text-decoration: none;
-            border-radius: 6px;
-            font-family: sans-serif;
-        }
-        .btn:hover { background: #418656; }
-    </style>
-</head>
-<body>
-    {% if user.is_authenticated %}
-            <h1>Hi {{ user.first_name }} ! Welcome to PlasmidForge</h1>
-            <p>You are currently logged in.</p>
-            <!-- Formulaire POST pour la déconnexion dans Django -->
-            <form action="{% url 'connexion-logout' %}" method="post" style="display: inline;">
-                {% csrf_token %}
-                <button type="submit" class="btn btn-logout">Logout</button>
-            </form>
-            <a class="btn" href="{% url 'simulator-home' %}">Open Simulator</a>
-            <a class="btn" href="{% url 'designer-home' %}">Open Designer</a>
+{% extends "base.html" %}
 
+{% block content %}
+  <p class="perso-eyebrow">Assemblage de plasmides</p>
+  <h1 class="perso-title">{% if user.is_authenticated %}Bonjour {{ user.first_name }}{% else %}PlasmidForge{% endif %}</h1>
+  <p class="perso-lede">
+    Préparez et contrôlez vos campagnes d'assemblage MoClo et Golden Gate : trouvez les
+    plasmides d'entrée, calculez les dilutions, simulez les gels de contrôle.
+  </p>
+
+  <div class="perso-grid">
+    <div class="perso-panel">
+      <h2>Simulator</h2>
+      <p class="perso-lede">
+        Partez d'un template rempli, d'une collection de séquences et d'une table de
+        correspondance, et simulez la campagne.
+      </p>
+      <div class="perso-actions">
+        <a class="perso-btn" href="{% url 'simulator-home' %}">Ouvrir</a>
+      </div>
+    </div>
+
+    <div class="perso-panel">
+      <h2>Designer</h2>
+      <p class="perso-lede">
+        Décrivez la structure d'un assemblage — colonnes, types, enzyme — et générez
+        le template vide à remplir.
+      </p>
+      <div class="perso-actions">
+        <a class="perso-btn perso-btn--ghost" href="{% url 'designer-home' %}">Ouvrir</a>
+      </div>
+    </div>
+  </div>
+
+  <div class="perso-panel">
+    {% if user.is_authenticated %}
+      <p class="perso-lede">Vous êtes connecté en tant que {{ user.email }}.</p>
+      <div class="perso-actions">
+        <form action="{% url 'connexion-logout' %}" method="post">
+          {% csrf_token %}
+          <button type="submit" class="perso-btn perso-btn--ghost">Se déconnecter</button>
+        </form>
+      </div>
     {% else %}
-    <h1>Welcome to PlasmidForge</h1>
-    <p>You are not logged in.</p>
-    <a class="btn" href="{% url 'simulator-home' %}">Open Simulator</a>
-    <a class="btn" href="{% url 'designer-home' %}">Open Designer</a>
-    <a class="btn" href="{% url 'connexion-home' %}">Sign up / Log in</a>
+      <p class="perso-lede">
+        La consultation est libre. Pour conserver vos collections, vos correspondances et
+        l'historique de vos campagnes, créez un compte.
+      </p>
+      <div class="perso-actions">
+        <a class="perso-btn" href="{% url 'connexion-login' %}">Se connecter</a>
+        <a class="perso-btn perso-btn--ghost" href="{% url 'connexion-createaccount' %}">Créer un compte</a>
+      </div>
     {% endif %}
-</body>
-</html>
+  </div>
+{% endblock %}
