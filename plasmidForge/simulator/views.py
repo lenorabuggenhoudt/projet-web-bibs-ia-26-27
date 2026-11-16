@@ -43,8 +43,11 @@ def see_simulate_campagne(request) :
 
 def see_collections_plasmids(request) :
     collections = CollectionPlasmids.objects.all()
-    public_collections = [c for c in collections if c.is_public]
-    context = { 'collections' : public_collections }
+    if request.user.is_authenticated :
+        visible_collections = [c for c in collections if (c.is_public or c.owner == request.user)] # à vérifier
+    else :
+        visible_collections = [c for c in collections if c.is_public]
+    context = { 'collections' : visible_collections }
     return render(request, "simulator/see_collections_plasmids.html", context)
 
 
