@@ -5,6 +5,33 @@
     
 </head>
 <body>
-    <h1>Simulate campagnes here</h1>
+    <h1>Simulate campaign</h1>
+    
+    <form action="/simulator/simulate-campaign" method="post">
+        {% csrf_token %}
+        <label for="name_campaign">Name of the campaign:</label>
+        <input type="text" id="name_campaign" name="name_campaign" required><br><br>
+
+        <label for="template_file">Template file filled:</label>
+        <input type="file" id="template_file" name="template_file" required><br><br>
+
+        <label for="archive_sequence">Archive of sequences:</label>
+        <input type="file" id="archive_sequence" name="archive_sequence" required><br><br>
+
+        <label for="file_corresp">File of correspondance :</label>
+        <input type="file" id="file_corresp" name="file_corresp" required><br><br>
+
+        <label for="amorces_PCR">PCR amorces (optionnal)</label>
+        <input type="text" id="amorces_PCR" name="amorces_PCR"><br><br>
+
+        <label for="enzymes">Enzymes (optionnal):</label>
+        <input type="text" id="enzymes" name="enzymes"><br><br>
+
+        <label for="concentration_plasmid">Concentration of plasmid (optionnal):</label>
+        <input type="text" id="concentration_plasmid" name="concentration_plasmid"><br><br>
+
+        <input type="submit" value="Simulate the campaign">
+    </form>
+    
 </body>
 </html>

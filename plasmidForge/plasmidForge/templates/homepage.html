@@ -17,10 +17,23 @@
     </style>
 </head>
 <body>
-    <h1>Welcome to PlasmidForge</h1>
+    {% if user.is_authenticated %}
+            <h1>Hi {{ user.first_name }} ! Welcome to PlasmidForge</h1>
+            <p>You are currently logged in.</p>
+            <!-- Formulaire POST pour la déconnexion dans Django -->
+            <form action="{% url 'connexion-logout' %}" method="post" style="display: inline;">
+                {% csrf_token %}
+                <button type="submit" class="btn btn-logout">Logout</button>
+            </form>
+            <a class="btn" href="{% url 'simulator-home' %}">Open Simulator</a>
+            <a class="btn" href="{% url 'designer-home' %}">Open Designer</a>
 
+    {% else %}
+    <h1>Welcome to PlasmidForge</h1>
+    <p>You are not logged in.</p>
     <a class="btn" href="{% url 'simulator-home' %}">Open Simulator</a>
     <a class="btn" href="{% url 'designer-home' %}">Open Designer</a>
     <a class="btn" href="{% url 'connexion-home' %}">Sign up / Log in</a>
+    {% endif %}
 </body>
 </html>
