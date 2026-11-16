@@ -28,6 +28,7 @@
             <a class="btn" href="{% url 'simulator-find-templates' %}">Find Campagnes Templates</a>
             <a class="btn" href="{% url 'simulate-campagne' %}">Simulate Campagnes</a>
             <a class="btn" href="{% url 'plasmid-collections' %}">Public plasmids Collections</a>
+            <a class="btn" href="{% url 'simulator-find-plasmid' %}">Find Plasmids</a>
 
     {% else %}
     <h1>Welcome to PlasmidForge Simulator </h1>
@@ -37,7 +38,9 @@
     <a class="btn" href="{% url 'simulator-find-templates' %}">Find Campagnes Templates</a>
     <a class="btn" href="{% url 'simulate-campagne' %}">Simulate Campagnes</a>
     <a class="btn" href="{% url 'plasmid-collections' %}">Public plasmids Collections</a>
+    <a class="btn" href="{% url 'simulator-find-plasmid' %}">Find Plasmids</a>
     <a class="btn" href="{% url 'connexion-home' %}">Sign up / Log in</a>
     {% endif %}
+
 </body>
 </html>

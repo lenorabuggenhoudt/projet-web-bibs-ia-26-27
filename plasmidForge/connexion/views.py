@@ -4,10 +4,13 @@ from django.contrib.auth import login as auth_login
 from django.contrib.auth import logout as logout_auth
 from django.contrib import messages
 from connexion.forms import CustomUserCreationForm
-
-# Create your views here.      
+from .models import User
+# Create your views here.
 def home(request):
-    return render(request, "connexion/home_connexion.html", {})
+    context = {
+        'users' : User.objects.all()
+    }
+    return render(request, "connexion/home_connexion.html", context)
 
 def login(request) :
     if request.method == "POST":

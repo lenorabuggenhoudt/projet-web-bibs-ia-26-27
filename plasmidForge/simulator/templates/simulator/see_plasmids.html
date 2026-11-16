@@ -1,0 +1,20 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Simulator</title>
+    
+</head>
+<body>
+    <h1>Find all plasmids here, formulaire </h1>
+    <h1>Liste des plasmides</h1>
+
+    {% for plasmid in plasmids %}
+        <div>
+            <h2>{{ plasmid }}</h2>
+        </div>
+    {% empty %}
+        <p>Aucun plasmide disponible.</p>
+    {% endfor %}
+</body>
+
+</html>
