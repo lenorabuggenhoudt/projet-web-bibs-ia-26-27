@@ -51,6 +51,7 @@ class Command(BaseCommand):
                     plasmid, created = Plasmid.objects.update_or_create(
                         id_plasmid=plasmid_id,
                         defaults={
+                            "owner": owner,
                             "sequence": str(record.seq),
                             "length": len(record.seq),
                             "accession": record.annotations.get("accessions", [""])[0],
@@ -414,7 +415,7 @@ class Command(BaseCommand):
 
         # folders p*
         for f in ["pMISC", "pMYTK", "pYS", "pYTK" ] : # all the folders containing plasmids, are collections
-            import_collections(Path(current_dir + f))
+           import_collections(Path(current_dir + f))
 
         # folders assembly*, pour les campagnes
         for f in ["Simple_assembly", "Typed_assembly"] :
