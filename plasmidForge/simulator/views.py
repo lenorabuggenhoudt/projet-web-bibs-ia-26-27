@@ -55,7 +55,11 @@ def download_template(request, template_name) :
 def see_plasmid(request) :
     plasmides = Plasmid.objects.all()
     nom_plasmids = [p for p in plasmides]
-    context = { 'plasmids' : nom_plasmids }
+    if request.user.is_authenticated :
+        visible_plasmids = [p for p in plasmides if (p.is_public or p.owner == request.user)] # à vérifier
+    else :
+        visible_plasmids = [p for p in plasmides if p.is_public]
+    context = { 'plasmids' : visible_plasmids }
     return render(request, "simulator/see_plasmids.html", context)
 
 # Petite fonction pour déziper les zip de plasmides
