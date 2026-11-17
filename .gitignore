@@ -1,4 +1,13 @@
 __pycache__/
-*.pyc
+*.py[cod]
 .venv*/
 db.sqlite3
+media/
+*.log
+staticfiles/
+media/
+.env
+plasmids/*
+plasmidForge/plasmids/*
+plasmidForge/campagnes/*
+plasmidForge/collections/*

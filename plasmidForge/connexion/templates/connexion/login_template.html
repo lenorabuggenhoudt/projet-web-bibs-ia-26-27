@@ -5,5 +5,10 @@
 </head>
 <body>
     <h1>Here formulaire to log in account. Call to DB </h1>
+    <form action="/connexion/login" method="post">
+        {% csrf_token %}
+        {{ form }}
+        <button type="submit" value="Login">Login</button>
+    </form>
 </body>
 </html>

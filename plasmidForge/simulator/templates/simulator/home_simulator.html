@@ -17,11 +17,30 @@
     </style>
 </head>
 <body>
+    {% if user.is_authenticated %}
+            <h1>Hi {{ user.first_name }} ! Welcome to PlasmidForge Simulator</h1>
+            <p>You are currently logged in.</p>
+            <!-- Formulaire POST pour la déconnexion dans Django -->
+            <form action="{% url 'connexion-logout' %}" method="post" style="display: inline;">
+                {% csrf_token %}
+                <button type="submit" class="btn btn-logout">Logout</button>
+            </form>
+            <a class="btn" href="{% url 'simulator-find-templates' %}">Find Campagnes Templates</a>
+            <a class="btn" href="{% url 'simulate-campagne' %}">Simulate Campagnes</a>
+            <a class="btn" href="{% url 'plasmid-collections' %}">Public plasmids Collections</a>
+            <a class="btn" href="{% url 'simulator-find-plasmid' %}">Find Plasmids</a>
+
+    {% else %}
     <h1>Welcome to PlasmidForge Simulator </h1>
+    <p> You are not logged yet. <p>
+    <p> If you want to save your work, please log in or create an account before you start.  </p>
+    <p> To log in or create an account, please click the button below. </p>
     <a class="btn" href="{% url 'simulator-find-templates' %}">Find Campagnes Templates</a>
     <a class="btn" href="{% url 'simulate-campagne' %}">Simulate Campagnes</a>
     <a class="btn" href="{% url 'plasmid-collections' %}">Public plasmids Collections</a>
     <a class="btn" href="{% url 'simulator-find-plasmid' %}">Find Plasmids</a>
+    <a class="btn" href="{% url 'connexion-home' %}">Sign up / Log in</a>
+    {% endif %}
 
 </body>
 </html>
