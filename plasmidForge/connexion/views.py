@@ -5,6 +5,9 @@ from django.contrib.auth import logout as logout_auth
 from django.contrib import messages
 from connexion.forms import CustomUserCreationForm
 from .models import User
+from django.contrib.auth.decorators import login_required
+from simulator.models import CollectionPlasmids, Correspondance, Template, Campagne
+
 # Create your views here.
 def home(request):
     context = {
@@ -41,3 +44,12 @@ def logout(request) :
     logout_auth(request)
     return redirect("/")
 
+@login_required
+def profil(request):
+    context = {
+        "nb_collections": CollectionPlasmids.objects.filter(proprietaire=request.user).count(),
+        "nb_correspondances": Correspondance.objects.filter(owner=request.user).count(),
+        "nb_templates": Template.objects.filter(owner=request.user).count(),
+        "nb_campagnes": Campagne.objects.filter(owner=request.user).count(),
+    }
+    return render(request, "connexion/profil.html", context)

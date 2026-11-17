@@ -2,6 +2,10 @@ import os
 import zipfile
 import base64
 from pathlib import Path
+from django.shortcuts import render
+from .models import CollectionPlasmids, Template, Plasmid
+from django.http import FileResponse, Http404
+from django.shortcuts import get_object_or_404
 
 from django.core.files.storage import default_storage
 from django.db import transaction
@@ -49,7 +53,10 @@ def download_template(request, template_name) :
     )
 
 def see_plasmid(request) :
-    return render(request, "simulator/see_plasmids.html", {})
+    plasmides = Plasmid.objects.all()
+    nom_plasmids = [p for p in plasmides]
+    context = { 'plasmids' : nom_plasmids }
+    return render(request, "simulator/see_plasmids.html", context)
 
 # Petite fonction pour déziper les zip de plasmides
 def _plasmids_in_zip(uploaded_zip):
@@ -222,13 +229,14 @@ def see_results(request, name_campaign):
 
 
 
-def see_collections_plasmids(request) :
+def see_collections_plasmids(request):
     collections = CollectionPlasmids.objects.all()
-    if request.user.is_authenticated :
-        visible_collections = [c for c in collections if (c.is_public or c.proprietaire == request.user)] # à vérifier
-    else :
+    if request.user.is_authenticated:
+        visible_collections = [c for c in collections if (c.is_public or c.proprietaire == request.user)]
+    else:
         visible_collections = [c for c in collections if c.is_public]
-    context = { 'collections' : visible_collections }
+    
+    context = {'collections': visible_collections}
     return render(request, "simulator/see_collections_plasmids.html", context)
 
 

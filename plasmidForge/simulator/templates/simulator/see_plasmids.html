@@ -1,20 +1,36 @@
-<!DOCTYPE html>
-<html>
-<head>
-    <title>Simulator</title>
-    
-</head>
-<body>
-    <h1>Find all plasmids here, formulaire </h1>
-    <h1>Liste des plasmides</h1>
+{% extends "base.html" %}
 
-    {% for plasmid in plasmids %}
-        <div>
-            <h2>{{ plasmid }}</h2>
-        </div>
-    {% empty %}
-        <p>Aucun plasmide disponible.</p>
-    {% endfor %}
-</body>
+{% block title %}Plasmides - PlasmidForge{% endblock %}
 
-</html>
+{% block content %}
+
+  <a class="retour" href="./">&larr; Retour</a>
+  <p class="label-haut">Recherche</p>
+  <h1 class="perso-title">Plasmides</h1>
+  <p class="intro-page">{{ plasmids|length }} séquences en base.</p>
+
+  {% if plasmids %}
+
+  <table class="perso-table">
+    <thead>
+      <tr>
+        <th>Identifiant</th>
+        <th class="num">Longueur</th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for plasmid in plasmids %}
+      <tr>
+        <td class="mono">{{ plasmid.id_plasmid }}</td>
+        <td class="num">{{ plasmid.length }} pb</td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+  {% else %}
+
+  <p>Aucun plasmide en base. Lancez <code>python manage.py load_data</code>.</p>
+
+  {% endif %}
+
+{% endblock %}

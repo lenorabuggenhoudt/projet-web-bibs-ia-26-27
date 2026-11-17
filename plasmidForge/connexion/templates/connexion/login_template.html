@@ -1,14 +1,29 @@
-<!DOCTYPE html>
-<html>
-<head>
-    <title>Login</title>
-</head>
-<body>
-    <h1>Here formulaire to log in account. Call to DB </h1>
-    <form action="/connexion/login" method="post">
-        {% csrf_token %}
-        {{ form }}
-        <button type="submit" value="Login">Login</button>
-    </form>
-</body>
-</html>
+{% extends "base.html" %}
+
+{% block title %}Connexion - PlasmidForge{% endblock %}
+
+{% block content %}
+  <p class="label-haut">Compte</p>
+  <h1 class="perso-title">Connexion</h1>
+  <p class="intro-page">Identifiez-vous avec votre adresse e-mail.</p>
+
+  <form class="perso-form" action="{% url 'connexion-login' %}" method="post">
+    {% csrf_token %}
+
+    {% if form.non_field_errors %}
+    
+    <ul class="perso-errors">
+      {% for error in form.non_field_errors %}
+        <li>{{ error }}</li>
+      {% endfor %}
+    </ul>
+    {% endif %}
+
+    {{ form.as_p }}
+
+    <div class="perso-actions">
+      <button type="submit" class="perso-btn">Se connecter</button>
+      <a class="perso-btn ghost" href="{% url 'connexion-createaccount' %}">Créer un compte</a>
+    </div>
+  </form>
+{% endblock %}
