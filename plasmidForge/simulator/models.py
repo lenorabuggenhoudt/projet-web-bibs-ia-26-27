@@ -6,6 +6,7 @@ DEFAULT_MASS_CONCENTRATION = 200
 
 class Plasmid(models.Model):
     owner = models.ForeignKey(User, on_delete=models.CASCADE, null=False)
+    is_public = models.BooleanField(default=False)
     id_plasmid = models.CharField(max_length=10, primary_key=True)
     sequence = models.TextField()
     length = models.PositiveIntegerField()
@@ -20,7 +21,7 @@ class Plasmid(models.Model):
 class Correspondance(models.Model) :
     name_campagne = models.CharField(max_length=20, primary_key=True, default="")
     owner = models.ForeignKey(User, on_delete=models.CASCADE)
-    is_public = models.BooleanField()
+    is_public = models.BooleanField(default=False)
     file_csv = models.FileField(upload_to="plasmids/mapping/", blank=False, null=False)
     #pk = models.CompositePrimaryKey("owner", "file_csv")
     dict_plasmids_in = models.JSONField(default=dict) # dict id_plasmids : name in the file
@@ -28,7 +29,7 @@ class Correspondance(models.Model) :
 
 class CollectionPlasmids(models.Model):
     name = models.CharField(max_length=20, primary_key=True)
-    is_public = models.BooleanField()
+    is_public = models.BooleanField(default=False)
     date_creation = models.DateTimeField(auto_now_add=True)
     proprietaire = models.ForeignKey(User, on_delete=models.CASCADE)
     path_zip = models.FilePathField( unique=True, blank=False, null=False)
