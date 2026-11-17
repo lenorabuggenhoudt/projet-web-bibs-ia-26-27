@@ -66,7 +66,6 @@ class Campagne(models.Model) :
     is_public = models.BooleanField(default=False)
 
 
-"""
     
 class Results(models.Model) :
     #owner = models.ForeignKey(User, on_delete=models.CASCADE)
@@ -77,7 +76,7 @@ class Results(models.Model) :
     file_corresp = models.ForeignKey(Correspondance, on_delete=models.CASCADE)
     amorce_PCR = models.CharField(max_length=100)
     enzymes = models.CharField(max_length=200)
-    concentration_plasmid = models.FloatField()"""
+    concentration_plasmid = models.FloatField()
 
 
 
