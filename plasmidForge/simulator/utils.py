@@ -5,20 +5,26 @@ import shutil
 import tempfile
 import zipfile
 
-from django.conf import settings
 from django.core.files import File
+from .models import Resultats, DEFAULT_MASS_CONCENTRATION
 
 import insillyclo.data_source
 import insillyclo.observer
 import insillyclo.simulator
 
-# Fichiers fixes optionnels, on verra ce qu'on en fait après 
-# (je les gèrent après, mais jsuis pas sur que ce soit utiles : il faudrait en parler)
-DATA_DIR = pathlib.Path(settings.BASE_DIR).parent / "data_web"
-PRIMERS_FILE = DATA_DIR / "DB_primer.csv"
-CONCENTRATION_FILE = DATA_DIR / "input-plasmid-concentrations_updated.csv"
 
-DEFAULT_MASS_CONCENTRATION = 200 # par defaut (comme ds le scripte, mais je sais pas pq par contre)
+# Petite fonction pour pouvoir verif que ce soit bien des fichier genbank
+GENBANK_SUFFIXES = {".gb", ".gbk", ".genbank"}
+
+def is_genbank_member(name):
+    """True si ce nom (dans un zip ou sur disque) est un vrai fichier GenBank."""
+    p = pathlib.PurePosixPath(name) # permet de bien découper les path en supprimant les "/"
+    return (
+        p.suffix.lower() in GENBANK_SUFFIXES
+        and "__MACOSX" not in p.parts      # fichiers que macOS rajoute
+        and not p.name.startswith("._")    # ca aussi
+    )
+
 
 # Jvais pas mentir, c'est claude qui m'a dit de faire ca :
 # c'est pr éviter le "zip-slip" : archive piégé avec un chemin vers mon disque 
@@ -31,71 +37,116 @@ def _safe_extract(z, dest):
     z.extractall(dest)
 
 
-def run_simulation(simulation):
-    """Lance InSillyClo pour un objet Results et enregistre le zip de résultats."""
+def _compute(tmp, name, template_path, corresp_path, archive_path,
+             primer_pair="", enzymes="", default_concentration=DEFAULT_MASS_CONCENTRATION,   
+             primers_file=None, concentration_file=None):
+    
+    """Lance InSillyClo à partir de chemins. Renvoie le chemin du zip de résultats (dans tmp)."""
 
-    # créa dossier temporaires
+    # On extrait les sequences 
+    seq_dir = tmp / "plasmids"
+    seq_dir.mkdir()
+    with zipfile.ZipFile(archive_path) as z:
+        _safe_extract(z, seq_dir)
+    gb_files = [p for p in seq_dir.rglob("*")
+                if p.is_file() and is_genbank_member(p.relative_to(seq_dir).as_posix())]
+    if not gb_files:
+        raise ValueError("Aucun fichier .gb trouvé dans l'archive.") # petite mesure de sécurité 
+
+    # créa du dossier de sortie 
+    output_dir = tmp / "output"
+    output_dir.mkdir()
+
+    # On créer un super dico de ce qu'on doit rentrer dans insillyco !
+    kwargs = dict(
+        observer=insillyclo.observer.InSillyCloCliObserver(debug=False, fail_on_error=True),
+        settings=None,
+        input_template_filled=pathlib.Path(template_path),
+        input_parts_files=[pathlib.Path(corresp_path)],
+        gb_plasmids=gb_files,
+        output_dir=output_dir,
+        data_source=insillyclo.data_source.DataSourceHardCodedImplementation(),
+        default_mass_concentration=default_concentration,
+        sbol_export=False,
+    )
+
+    # ARGUMENTS OPTIONNELS : on les ajoute uniquement si ils sont remplie (j'ai jamais testé)
+
+    # pour primer_pair je pars de ce format et je bouge pas : c'est les dossiers d'exemples X, Y puis retour à la ligne
+    if primer_pair.strip():
+        primers = [p.strip() for p in primer_pair.split(",")]
+        if len(primers) != 2:
+            raise ValueError("Les amorces doivent être au format P29,P30.") 
+        if not primers_file:
+            raise ValueError("Pour simuler une PCR, envoyez aussi un fichier d'amorces (CSV).")
+        kwargs["primer_id_pairs"] = [(primers[0], primers[1])]
+        kwargs["primers_file"] = pathlib.Path(primers_file)
+
+    # les enzymes
+    if enzymes.strip():
+        kwargs["enzyme_names"] = [e.strip() for e in enzymes.split(",")]
+
+    # la liste de concentration
+    if concentration_file:
+        kwargs["concentration_file"] = pathlib.Path(concentration_file)
+
+
+    # ON LANCE LA SIMULATIOOOON
+    insillyclo.simulator.compute_all(**kwargs)
+    return pathlib.Path(shutil.make_archive(str(tmp / f"resultats_{name}"), "zip", output_dir))
+
+
+
+def run_simulation(campagne):
+    """Utilisateur connecté : simule à partir d'une Campagne et enregistre Resultats."""
+    with tempfile.TemporaryDirectory() as tmp:
+        zip_path = _compute(
+            pathlib.Path(tmp), campagne.name,
+            template_path=campagne.template.file_csv.path,
+            corresp_path=campagne.correspondance.file_csv.path,
+            archive_path=campagne.collection.path_zip,
+            primer_pair=campagne.primer_pair,
+            enzymes=campagne.enzymes,
+            default_concentration=campagne.default_concentration,
+            primers_file=campagne.primer.file_csv.path if campagne.primer else None,
+            concentration_file=campagne.concentration.file_csv.path if campagne.concentration else None,
+        )
+        resultats = Resultats(campagne=campagne)
+        with open(zip_path, "rb") as f:
+            resultats.file_res.save(zip_path.name, File(f))
+        return resultats
+
+
+
+def _write_upload(uploaded, dest):
+    """Écrit un fichier uploadé (qui peut n'exister qu'en mémoire) sur le disque."""
+    with open(dest, "wb") as f:
+        for chunk in uploaded.chunks():
+            f.write(chunk)
+    return dest
+
+
+def run_simulation_anonyme(name, template_file, file_corresp, archive_seq,
+                           primer_pair="", enzymes="", default_concentration=None, primers_upload=None):
+    """Utilisateur non connecté : simule sans rien enregistrer. Renvoie (nom_du_zip, contenu)."""
+
+     # en gros on met tout dans un fichier temporaire qu'on écrit sur le Ddur pr ensuite pouvoir filer les chemin d'accés à insillyco 
+     # Pour ce qui est du resultats, pas besoin de le mettre dans la table "Resultat", on envoie juste le tuple du nom et du ZIP
     with tempfile.TemporaryDirectory() as tmp:
         tmp = pathlib.Path(tmp)
+        inputs = tmp / "inputs"
+        inputs.mkdir()
+        template_path = _write_upload(template_file, inputs / f"template_{pathlib.Path(template_file.name).name}")
+        corresp_path = _write_upload(file_corresp, inputs / f"corresp_{pathlib.Path(file_corresp.name).name}")
+        archive_path = _write_upload(archive_seq, inputs / "archive.zip")
+        primers_file = None                                            
+        if primers_upload:                                             
+            primers_file = _write_upload(primers_upload, inputs / "primers.csv")
 
-        # Archive de séquences -> liste de .gb
-        seq_dir = tmp / "plasmids"
-        seq_dir.mkdir()
-        with zipfile.ZipFile(simulation.archive_seq.path) as z:
-            _safe_extract(z, seq_dir)
-        gb_files = [
-            p for p in seq_dir.rglob("*") 
-            if p.suffix.lower() in {".gb", ".gbk", ".genbank"} # On ne garde que les fichiers genbank
-            and "__MACOSX" not in p.parts # fichiers chiant que macOs rajoute
-            and not p.name.startswith("._")]
-        if not gb_files:
-            raise ValueError("Aucun fichier .gb trouvé dans l'archive.")
+        zip_path = _compute(tmp, name, template_path, corresp_path, archive_path,
+                            primer_pair=primer_pair, enzymes=enzymes,
+                            default_concentration=default_concentration,
+                            primers_file=primers_file)
+        return zip_path.name, zip_path.read_bytes()
 
-        # Dossier de sortie
-        output_dir = tmp / "output"
-        output_dir.mkdir()
 
-        # Arguments obligatoires pr inSillycclo
-        kwargs = dict(
-            observer=insillyclo.observer.InSillyCloCliObserver(
-                debug=False, fail_on_error=True
-            ),
-            settings=None,
-            input_template_filled=pathlib.Path(simulation.template_file.path),
-            input_parts_files=[pathlib.Path(simulation.file_corresp.path)],
-            gb_plasmids=gb_files,
-            output_dir=output_dir,
-            data_source=insillyclo.data_source.DataSourceHardCodedImplementation(),
-            default_mass_concentration=(
-                simulation.concentration_plasmid or DEFAULT_MASS_CONCENTRATION
-            ),
-            sbol_export=False, # format de sortie annex, je crois on s'en fout
-        )
-
-        # Arguments optionnelson les ajoutes s'ils sont fournis.
-        # amorce_PCR et enzymes sont des CharField (jamais None car on force "" )
-
-        # /!\ PAS ENCORE TESTE CA, PAS TROUVE DE FICHIERS POUR VERIFIER (pas bcp cherché)
-        if simulation.amorce_PCR.strip():
-            primers = [p.strip() for p in simulation.amorce_PCR.split(",")]
-            if len(primers) != 2:
-                raise ValueError("Les amorces doivent être au format P29,P30.")
-            if not PRIMERS_FILE.exists():
-                raise ValueError("Fichier d'amorces introuvable : impossible de simuler la PCR.")
-            kwargs["primer_id_pairs"] = [(primers[0], primers[1])]
-            kwargs["primers_file"] = PRIMERS_FILE
-
-        if simulation.enzymes.strip():
-            kwargs["enzyme_names"] = [e.strip() for e in simulation.enzymes.split(",")]
-
-        if CONCENTRATION_FILE.exists():
-            kwargs["concentration_file"] = CONCENTRATION_FILE
-
-        # 5. Simulation
-        insillyclo.simulator.compute_all(**kwargs)
-
-        # 6. Zip des résultats -> result_file
-        zip_base = tmp / f"resultats_{simulation.name_campaign}"
-        zip_path = shutil.make_archive(str(zip_base), "zip", output_dir)
-        with open(zip_path, "rb") as f:
-            simulation.result_file.save(pathlib.Path(zip_path).name, File(f))

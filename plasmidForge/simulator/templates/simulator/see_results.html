@@ -1,21 +1,41 @@
-<h1>Résultats de la campagne : {{ simulation.name_campaign }}</h1>
+<h1>Résultats de la campagne : {{ campagne.name }}</h1>
+
+{% if anonyme %}
+  <p><em>Vous n'êtes pas connecté : cette campagne n'est pas enregistrée.
+  Téléchargez les résultats maintenant, ils ne seront plus disponibles après avoir quitté cette page.</em></p>
+{% endif %}
 
 <h2>Paramètres</h2>
 <ul>
-    <li>Amorces PCR : {{ simulation.amorce_PCR }}</li>
-    <li>Enzymes : {{ simulation.enzymes }}</li>
-    <li>Concentration : {{ simulation.concentration_plasmid }}</li>
+    {% if not anonyme %}
+    <li>Propriétaire : {{ campagne.owner }}</li>
+    <li>Publique : {{ campagne.is_public|yesno:"oui,non" }}</li>
+    {% endif %}
+    <li>Amorces PCR : {{ campagne.primer_pair|default:"—" }}</li>
+    <li>Enzymes : {{ campagne.enzymes|default:"—" }}</li>
+    <li>Concentration : {{ campagne.default_concentration}}</li>
 </ul>
 
 <h2>Fichiers</h2>
 <ul>
-    <li>Template : {{ simulation.template_file.name }}</li>
-    <li>Archive de séquences : {{ simulation.archive_seq.name }}</li>
-    <li>Fichier de correspondance : {{ simulation.file_corresp.name }}</li>
+{% if anonyme %}
+    <li>Template : {{ fichiers_anonyme.template }}</li>
+    <li>Archive de séquences : {{ fichiers_anonyme.archive }} ({{ fichiers_anonyme.nb_plasmides }} plasmides)</li>
+    <li>Fichier de correspondance : {{ fichiers_anonyme.correspondance }}</li>
+{% else %}
+    <li>Template : {{ campagne.template.name }} ({{ campagne.template.file_csv.name }})</li>
+    <li>Collection de plasmides : {{ campagne.collection.name }}
+        ({{ campagne.collection.list_id_plasmids_in|length }} plasmides)</li>
+    <li>Fichier de correspondance : {{ campagne.correspondance.file_csv.name }}</li>
+{% endif %}
 </ul>
 
-{% if simulation.result_file %}
-  <a href="{{ simulation.result_file.url }}" download>Télécharger les résultats</a>
+{% if anonyme %}
+  <a href="{{ download_url }}" download="{{ download_name }}">Télécharger les résultats</a>
+{% elif resultats %}
+  <a href="{{ resultats.file_res.url }}" download>Télécharger les résultats</a>
+{% else %}
+  <p>Pas encore de résultats pour cette campagne.</p>
 {% endif %}
 
 <a href="{% url 'simulate-campagne' %}">Nouvelle simulation</a>

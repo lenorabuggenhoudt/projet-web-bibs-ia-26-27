@@ -24,11 +24,26 @@
         <label for="amorces_PCR">PCR amorces (optionnal)</label>
         <input type="text" id="amorces_PCR" name="amorces_PCR"><br><br>
 
+        <label for="primers_file">Primers file (optional, CSV):</label>
+        <input type="file" id="primers_file" name="primers_file"><br><br>
+
         <label for="enzymes">Enzymes (optionnal):</label>
         <input type="text" id="enzymes" name="enzymes"><br><br>
 
         <label for="concentration_plasmid">Concentration of plasmid (optionnal):</label>
-        <input type="number" step="any" id="concentration_plasmid" name="concentration_plasmid">
+        <input type="number" step="any" id="concentration_plasmid" name="concentration_plasmid" placeholder="200">
+
+
+        <br><br>
+
+        {% if user.is_authenticated %}
+            <label for="is_public">Make the campaign public:</label>
+            <input type="checkbox" id="is_public" name="is_public"><br><br>
+        {% else %}
+            <p><em>You are not logged in: you will see the results, but nothing will be saved.
+            Log in to save your campaign.</em></p>
+        {% endif %}
+
 
         <button type="submit">Simulate the campaign</button>
     </form>
