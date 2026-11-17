@@ -5,5 +5,41 @@
 </head>
 <body>
     <h1>Here formulaire to create account. Insert in DB and check if username/email not existants</h1>
+    <form action="/connexion/create_account" method="post">
+    {% csrf_token %}
+    
+    <!-- Affiche tous les champs sauf les mots de passe -->
+    {% for field in form %}
+        {% if field.name != 'password1' and field.name != 'password2' %}
+            <p>
+                {{ field.label_tag }}
+                {{ field }}
+                {{ field.errors }}
+            </p>
+        {% endif %}
+    {% endfor %}
+
+    <!-- Champ Mot de passe avec l'aide (?)  -->
+    <p>
+        <label for="{{ form.password1.id_for_label }}">Password:</label>
+        {{ form.password1 }}
+        <span title="• Your password can’t be too similar to your other personal information.
+        • Your password must contain at least 8 characters.
+        • Your password can’t be a commonly used password.
+        • Your password can’t be entirely numeric." style="cursor: help">(?)</span>
+        {{ form.password1.errors }}
+    </p>
+
+    <!-- Champ Confirmation du mot de passe -->
+    <p>
+        <label for="{{ form.password2.id_for_label }}">Password confirmation:</label>
+        {{ form.password2 }}
+        {{ form.password2.errors }}
+    </p>
+
+    <button type="submit">Create account</button>
+</form>
+
+    
 </body>
 </html>
