@@ -1,45 +1,57 @@
-<!DOCTYPE html>
-<html>
-<head>
-    <title>Create account</title>
-</head>
-<body>
-    <h1>Here formulaire to create account. Insert in DB and check if username/email not existants</h1>
-    <form action="/connexion/create_account" method="post">
+{% extends "base.html" %}
+
+{% block title %}Créer un compte — PlasmidForge{% endblock %}
+
+{% block content %}
+  <p class="perso-eyebrow">Compte</p>
+  <h1 class="perso-title">Créer un compte</h1>
+  <p class="perso-lede">L'adresse e-mail sert d'identifiant.</p>
+
+  <form class="perso-form" action="{% url 'connexion-createaccount' %}" method="post">
     {% csrf_token %}
-    
-    <!-- Affiche tous les champs sauf les mots de passe -->
+
+    {% if form.non_field_errors %}
+    <ul class="perso-errors">
+      {% for error in form.non_field_errors %}<li>{{ error }}</li>{% endfor %}
+    </ul>
+    {% endif %}
+
     {% for field in form %}
-        {% if field.name != 'password1' and field.name != 'password2' %}
-            <p>
-                {{ field.label_tag }}
-                {{ field }}
-                {{ field.errors }}
-            </p>
-        {% endif %}
+      {% if field.name != 'password1' and field.name != 'password2' %}
+      <div class="perso-field">
+        <label for="{{ field.id_for_label }}">{{ field.label }}</label>
+
+        {{ field }}
+        {% if field.help_text %}<p class="perso-help">{{ field.help_text }}</p>{% endif %}
+        {{ field.errors }}
+
+
+      </div>
+      {% endif %}
     {% endfor %}
 
-    <!-- Champ Mot de passe avec l'aide (?)  -->
-    <p>
-        <label for="{{ form.password1.id_for_label }}">Password:</label>
-        {{ form.password1 }}
-        <span title="• Your password can’t be too similar to your other personal information.
-        • Your password must contain at least 8 characters.
-        • Your password can’t be a commonly used password.
-        • Your password can’t be entirely numeric." style="cursor: help">(?)</span>
-        {{ form.password1.errors }}
-    </p>
+    <div class="perso-field">
+      <label for="{{ form.password1.id_for_label }}">Mot de passe</label>
 
-    <!-- Champ Confirmation du mot de passe -->
-    <p>
-        <label for="{{ form.password2.id_for_label }}">Password confirmation:</label>
-        {{ form.password2 }}
-        {{ form.password2.errors }}
-    </p>
+      {{ form.password1 }}
+      <p class="perso-help">
+        Au moins 8 caractères, pas uniquement numérique, différent de vos informations
+        personnelles, et pas un mot de passe courant.
+      </p>
+      {{ form.password1.errors }}
+    </div>
 
-    <button type="submit">Create account</button>
-</form>
+    <div class="perso-field">
+      <label for="{{ form.password2.id_for_label }}">Confirmation du mot de passe</label>
 
-    
-</body>
-</html>
+      {{ form.password2 }}
+      {{ form.password2.errors }}
+
+    </div>
+
+    <div class="perso-actions">
+      <button type="submit" class="perso-btn">Créer le compte</button>
+      <a class="perso-btn perso-btn--ghost" href="{% url 'connexion-login' %}">J'ai déjà un compte</a>
+    </div>
+  </form>
+{% endblock %}

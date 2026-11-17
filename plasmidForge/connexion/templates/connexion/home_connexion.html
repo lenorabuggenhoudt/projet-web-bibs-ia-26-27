@@ -1,25 +1,28 @@
-<!DOCTYPE html>
-<html>
-<head>
-    <title>PlasmidForge</title>
-    <style>
-        .btn {
-            display: inline-block;
-            padding: 12px 24px;
-            margin: 8px;
-            background: #54925c;
-            color: rgb(70, 69, 69);
-            text-decoration: none;
-            border-radius: 6px;
-            font-family: sans-serif;
-        }
-        .btn:hover { background: #418656; }
-    </style>
-</head>
-<body>
-    <h1>Here connexion to account </h1>
+{% extends "base.html" %}
 
-    <a class="btn" href="{% url 'connexion-login' %}">Log in</a>
-    <a class="btn" href="{% url 'connexion-createaccount' %}">Create account</a>
-</body>
-</html>
+{% block title %}Compte — PlasmidForge{% endblock %}
+
+{% block content %}
+  <p class="perso-eyebrow">Compte</p>
+  <h1 class="perso-title">Accéder à votre compte</h1>
+  <p class="perso-lede">
+    Un compte permet de conserver vos collections de plasmides, vos tables de
+    correspondance et l'historique de vos campagnes.
+  </p>
+
+  <div class="perso-grid">
+    <div class="perso-panel">
+      <h2 style="margin-top:0">J'ai déjà un compte</h2>
+      <div class="perso-actions">
+        <a class="perso-btn" href="{% url 'connexion-login' %}">Se connecter</a>
+      </div>
+    </div>
+
+    <div class="perso-panel">
+      <h2 style="margin-top:0">Je n'en ai pas encore</h2>
+      <div class="perso-actions">
+        <a class="perso-btn perso-btn--ghost" href="{% url 'connexion-createaccount' %}">Créer un compte</a>
+      </div>
+    </div>
+  </div>
+{% endblock %}
