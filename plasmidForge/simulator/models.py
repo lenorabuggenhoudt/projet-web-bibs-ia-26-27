@@ -1,10 +1,9 @@
 from django.db import models
 from django.conf import settings
-from connexion.models import User   
+from connexion.models import User 
+
 class Plasmid(models.Model):
     id_plasmid = models.CharField(max_length=10, primary_key=True)
-    name = models.CharField(max_length=200)
-    type = models.CharField(max_length=100)
     sequence = models.TextField()
     length = models.PositiveIntegerField()
     accession = models.CharField(max_length=100, blank=True)
@@ -16,18 +15,21 @@ class Plasmid(models.Model):
 
 
 class Correspondance(models.Model) :
+    name_campagne = models.CharField(max_length=20, primary_key=True, default="")
     owner = models.ForeignKey(User, on_delete=models.CASCADE)
     is_public = models.BooleanField()
     file_csv = models.FileField(upload_to="plasmids/mapping/", blank=False, null=False)
-    pk = models.CompositePrimaryKey("owner", "file_csv")
+    #pk = models.CompositePrimaryKey("owner", "file_csv")
+    dict_plasmids_in = models.JSONField(default=dict) # dict id_plasmids : name in the file
 
 
-"""class CollectionPlasmids(models.Model):
+class CollectionPlasmids(models.Model):
     name = models.CharField(max_length=10, primary_key=True)
     is_public = models.BooleanField()
     date_creation = models.DateTimeField(auto_now_add=True)
     proprietaire = models.ForeignKey(User, on_delete=models.CASCADE)
-    file_zip = models.FileField(upload_to="collections/", unique=True, blank=False, null=False)"""
+    path_zip = models.FilePathField( unique=True, blank=False, null=False)
+    list_id_plasmids_in = models.JSONField(default=list) # liste des plasmids in the collection
 
 class Results(models.Model):
     name_campaign = models.CharField(max_length=200, unique=True)
@@ -39,19 +41,39 @@ class Results(models.Model):
     enzymes = models.CharField(max_length=200, blank=True, default="")
     concentration_plasmid = models.FloatField(null=True, blank=True)
 
+class Concentrations(models.Model) :
+    name = models.CharField(max_length=10, primary_key=True)
+    owner = models.ForeignKey(User, on_delete=models.CASCADE, null=False)
+    is_public = models.BooleanField(default=False)
+    file_csv = models.FileField(upload_to="campagnes/concentrations/")
 
-"""class Plasmid_in_CollectionPlasmids(models.Model) :
-    id_plasmid = models.ForeignKey(Plasmid, on_delete=models.CASCADE)
-    id_collection = models.ForeignKey(CollectionPlasmids, on_delete=models.CASCADE)
-    #pk = models.CompositePrimaryKey("id_plasmid", "id_collection")
-    
-    
-class Template(models.Model) :
-    name = models.CharField(max_length=20)
+class Primers(models.Model) :
+    name = models.CharField(max_length=10, primary_key=True)
     owner = models.ForeignKey(User, on_delete=models.CASCADE)
-    is_public = models.BooleanField()
-    file_csv = models.FileField()
+    is_public = models.BooleanField(default=False)
+    file_csv = models.FileField(upload_to="campagnes/primers/", blank=False, null=False)
+
+class Template(models.Model) :
+    name = models.CharField(max_length=20, primary_key=True)
+    owner = models.ForeignKey(User, on_delete=models.CASCADE)
+    is_public = models.BooleanField(default=False)
+    file_csv = models.FileField(upload_to="campagnes/templates/")
     #pk = models.CompositePrimaryKey("name", "owner")
+
+class Resultats(models.Model) :
+    name_campagne = models.CharField(max_length=20, primary_key=True, default="")
+    file_res = models.FileField(upload_to="results/", blank=False, null=False)
+
+class Campagne(models.Model) :
+    name = models.CharField(max_length=20, primary_key=True)
+    template = models.ForeignKey(Template, on_delete=models.CASCADE)
+    collection = models.ForeignKey(CollectionPlasmids, on_delete=models.CASCADE)
+    correspondance = models.ForeignKey(Correspondance, on_delete=models.CASCADE)
+    concentration = models.ForeignKey(Concentrations, on_delete=models.CASCADE, default=None, null=True)
+    primer = models.ForeignKey(Primers, on_delete=models.CASCADE, max_length=100, default=None, null=True)
+    #enzyme = models.CharField(max_length=100, default="")
+    owner = models.ForeignKey(User, on_delete=models.CASCADE)
+    is_public = models.BooleanField(default=False)
 
 
     

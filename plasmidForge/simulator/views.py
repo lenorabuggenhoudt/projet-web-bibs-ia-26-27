@@ -8,7 +8,35 @@ def home(request):
     return render(request, "simulator/home_simulator.html", {})
 
 def see_public_campagne_template(request) :
-    return render(request, "simulator/see_public_templates.html", {})
+    templates = Template.objects.all()
+    if request.user.is_authenticated :
+        visible_templates = [t for t in templates if (t.is_public or t.owner == request.user)] # à vérifier
+    else :
+        visible_templates = [t for t in templates if t.is_public]
+    context = { 'templates' : visible_templates }
+    return render(request, "simulator/see_public_templates.html", context)
+
+def download_template(request, template_name) :
+    print("Template name : ", template_name)
+    template = get_object_or_404(
+        Template,
+        name=template_name
+    )
+    # Check droits d'accès
+    if not template.is_public:
+        if not request.user.is_authenticated:
+            raise Http404("Template not found")
+        if template.proprietaire != request.user :
+            raise Http404("Template not found")
+
+    if not template.file_csv:
+        raise Http404("Template file not found")
+
+    return FileResponse(
+        template.file_csv.open("rb"),
+        as_attachment=True,
+        filename=Path(template.file_csv.name).name
+    )
 
 def see_plasmid(request) :
     return render(request, "simulator/see_plasmids.html", {})
@@ -86,4 +114,34 @@ def see_results(request, name_campaign):
     return render(request, "simulator/see_results.html", {"simulation": simulation})
 
 def see_collections_plasmids(request) :
-    return render(request, "simulator/see_collections_plasmids.html", {})
+    collections = CollectionPlasmids.objects.all()
+    if request.user.is_authenticated :
+        visible_collections = [c for c in collections if (c.is_public or c.proprietaire == request.user)] # à vérifier
+    else :
+        visible_collections = [c for c in collections if c.is_public]
+    context = { 'collections' : visible_collections }
+    return render(request, "simulator/see_collections_plasmids.html", context)
+
+
+def download_collection(request, collection_name) :
+    collection = get_object_or_404(
+        CollectionPlasmids,
+        name=collection_name
+    )
+    # Check droits d'accès
+    if not collection.is_public:
+        if not request.user.is_authenticated:
+            raise Http404("Collection not found")
+        if collection.proprietaire != request.user :
+            raise Http404("Collection not found")
+
+    file_path = collection.path_zip
+
+    if not os.path.isfile(file_path):
+        raise Http404("File not found")
+
+    return FileResponse(
+        open(file_path, "rb"),
+        as_attachment=True,
+        filename=os.path.basename(file_path)
+    )
