@@ -15,6 +15,7 @@
     <thead>
       <tr>
         <th>Identifiant</th>
+        <th>Visibilité</th>
         <th class="num">Longueur</th>
       </tr>
     </thead>
@@ -22,6 +23,15 @@
       {% for plasmid in plasmids %}
       <tr>
         <td class="mono">{{ plasmid.id_plasmid }}</td>
+        <td>
+
+          {% if plasmid.is_public %}
+            <span class="perso-badge">publique</span>
+          {% else %}
+            <span class="perso-badge prive">privée</span>
+          {% endif %}
+
+        </td>
         <td class="num">{{ plasmid.length }} pb</td>
       </tr>
       {% endfor %}
