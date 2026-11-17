@@ -1,7 +1,7 @@
 import os
 from pathlib import Path
 from django.shortcuts import render
-from .models import CollectionPlasmids, Template
+from .models import CollectionPlasmids, Template, Plasmid
 from django.http import FileResponse, Http404
 from django.shortcuts import get_object_or_404
 
@@ -41,7 +41,10 @@ def download_template(request, template_name) :
     )
 
 def see_plasmid(request) :
-    return render(request, "simulator/see_plasmids.html", {})
+    plasmides = Plasmid.objects.all()
+    nom_plasmids = [p for p in plasmides]
+    context = { 'plasmids' : nom_plasmids }
+    return render(request, "simulator/see_plasmids.html", context)
 
 def see_simulate_campagne(request) :
     
