@@ -32,18 +32,17 @@
     </div>
   </div>
 
-  <div class="perso-panel">
-    {% if not user.is_authenticated %}
-      <div class="pf-panel">
-        <p class="pf-lede">
-          La consultation est libre. Pour conserver vos collections, vos correspondances et
-          l'historique de vos campagnes, créez un compte.
-        </p>
-        <div class="pf-actions">
-          <a class="pf-btn" href="{% url 'connexion-login' %}">Se connecter</a>
-          <a class="pf-btn pf-btn--ghost" href="{% url 'connexion-createaccount' %}">Créer un compte</a>
-        </div>
+  {% if not user.is_authenticated %}
+    <div class="perso-panel">
+      <p class="perso-lede">
+        La consultation est libre. Pour conserver vos collections, vos correspondances et
+        l'historique de vos campagnes, créez un compte.
+      </p>
+      <div class="perso-actions">
+        <a class="perso-btn" href="{% url 'connexion-login' %}">Se connecter</a>
+        <a class="perso-btn perso-btn--ghost" href="{% url 'connexion-createaccount' %}">Créer un compte</a>
       </div>
-    {% endif %}
-  </div>
+    </div>
+  {% endif %}
+  
 {% endblock %}
