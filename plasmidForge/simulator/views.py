@@ -5,7 +5,7 @@ from .models import CollectionPlasmids, Template
 from django.http import FileResponse, Http404
 from django.shortcuts import get_object_or_404
 
-# Create your views here.
+# Create your views here. 
 def home(request):
     return render(request, "simulator/home_simulator.html", {})
 
