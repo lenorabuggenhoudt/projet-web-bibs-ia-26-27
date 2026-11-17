@@ -136,3 +136,40 @@ h2 { font-size: 18px; font-weight: 500; margin: 36px 0 12px; }
 
 .perso-actions { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 20px; }
 .perso-actions form { margin: 0; }
+
+
+/* ---------- Compte ---------- */
+
+.perso-account { display: flex; align-items: center; gap: 12px; }
+
+.perso-avatar {
+    width: 30px; height: 30px;
+    border: 1px solid var(--perso-amber);
+    border-radius: 2px;
+    color: var(--perso-amber);
+    font-family: var(--perso-mono);
+    font-size: 11px;
+    display: flex; align-items: center; justify-content: center;
+    letter-spacing: 0.04em;
+}
+a.perso-avatar:hover { background: var(--perso-amber); color: var(--perso-ink); }
+
+.perso-signin {
+    color: var(--perso-amber);
+    font-size: 12px;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    border: 1px solid var(--perso-amber);
+    border-radius: 2px;
+    padding: 6px 12px;
+}
+.perso-signin:hover { background: var(--perso-amber); color: var(--perso-ink); }
+
+.perso-dl { margin: 0; font-size: 14px; }
+.perso-dl dt { font-size: 11px; letter-spacing: 0.1em; text-transform: uppercase; color: var(--perso-text-3); margin-top: 14px; }
+.perso-dl dt:first-child { margin-top: 0; }
+.perso-dl dd { margin: 2px 0 0; font-family: var(--perso-mono); }
+
+.perso-table { width: 100%; border-collapse: collapse; font-size: 13px; }
+.perso-table td { padding: 9px 10px 9px 0; border-bottom: 1px solid var(--perso-rule-light); }
+.perso-table .num { text-align: right; font-family: var(--perso-mono); color: var(--perso-text-2); }
