@@ -1,22 +1,22 @@
 :root {
-    --perso-ink:        #10131F;
-    --perso-ink-soft:   #2A2E3D;
-    --perso-amber:      #C9A227;
+    --perso-ink: #10131F;
+    --perso-ink-soft: #2A2E3D;
+    --perso-amber: #C9A227;
     --perso-amber-dark: #9A7A14;
 
-    --perso-page:    #F7F6F2;
+    --perso-page: #F7F6F2;
     --perso-surface: #FFFFFF;
-    --perso-rule:    #DEDCD4;
+    --perso-rule: #DEDCD4;
     --perso-rule-light: #EDEBE3;
 
-    --perso-text:    #10131F;
-    --perso-text-2:  #5A5850;
-    --perso-text-3:  #8A8880;
+    --perso-text: #10131F;
+    --perso-text-2: #5A5850;
+    --perso-text-3: #8A8880;
 
-    --perso-danger:  #A6301E;
+    --perso-danger: #A6301E;
 
-    --perso-sans: "IBM Plex Sans", -apple-system, "Segoe UI", sans-serif;
-    --perso-mono: "IBM Plex Mono", ui-monospace, "SF Mono", Menlo, monospace;
+    --perso-sans: "Inter", Arial, sans-serif;
+    --perso-mono: "Fira Code", monospace;
 }
 
 *, *::before, *::after { box-sizing: border-box; }
@@ -28,14 +28,12 @@ body {
     font-family: var(--perso-sans);
     font-size: 15px;
     line-height: 1.55;
-    -webkit-font-smoothing: antialiased;
 }
 
 a { color: var(--perso-ink); text-decoration: none; border-bottom: 1px solid var(--perso-amber); }
 a:hover { color: var(--perso-amber-dark); }
 
-
-/* ---------- Bandeau ---------- */
+/* Bandeau */
 
 .perso-header {
     background: var(--perso-ink);
@@ -46,7 +44,7 @@ a:hover { color: var(--perso-amber-dark); }
     min-height: 52px;
 }
 
-.perso-brand { color: #FFFFFF; font-size: 16px; letter-spacing: -0.01em; border: none; white-space: nowrap; }
+.perso-brand { color: #FFFFFF; font-size: 16px; border: none; white-space: nowrap; }
 .perso-brand:hover { color: #FFFFFF; }
 
 .perso-nav { display: flex; gap: 22px; flex: 1; }
@@ -62,16 +60,129 @@ a:hover { color: var(--perso-amber-dark); }
 .perso-nav a:hover { color: #FFFFFF; }
 .perso-nav a.is-active { color: var(--perso-amber); border-bottom: 2px solid var(--perso-amber); }
 
-/* bande de puits de migration — signature du thème */
+/* motif puits de migration */
+
 .perso-lane {
     height: 5px;
-    background: repeating-linear-gradient(90deg,
-        var(--perso-ink) 0 26px, var(--perso-amber) 26px 30px);
+    background: repeating-linear-gradient(90deg, var(--perso-ink) 0 26px, var(--perso-amber) 26px 30px);
 }
 
-/* ---------- Gabarit ---------- */
+/* Profil et compte */
+
+.perso-account { display: flex; align-items: center; gap: 12px; }
+
+.perso-avatar {
+    width: 30px; height: 30px;
+    border: 1px solid var(--perso-amber);
+    border-radius: 2px;
+    color: var(--perso-amber);
+    font-family: var(--perso-mono);
+    font-size: 11px;
+    display: flex; align-items: center; justify-content: center;
+}
+a.perso-avatar:hover { background: var(--perso-amber); color: var(--perso-ink); }
+
+.perso-signin {
+    color: var(--perso-amber);
+    font-size: 12px;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    border: 1px solid var(--perso-amber);
+    border-radius: 2px;
+    padding: 6px 12px;
+}
+.perso-signin:hover { background: var(--perso-amber); color: var(--perso-ink); }
+
+/* Gabarit principal */
 
 .perso-main { max-width: 1080px; margin: 0 auto; padding: 32px 24px 72px; }
+
+.label-haut {
+    font-size: 11px;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: var(--perso-text-3);
+    margin-bottom: 4px;
+}
+
+h1.perso-title { font-size: 26px; font-weight: 500; margin: 0 0 6px; }
+.intro-page { color: var(--perso-text-2); margin: 0 0 28px; }
+h2 { font-size: 18px; font-weight: 500; margin: 36px 0 12px; }
+
+.perso-panel {
+    background: var(--perso-surface);
+    border: 1px solid var(--perso-rule);
+    padding: 20px 22px;
+    margin-bottom: 20px;
+}
+.perso-panel h2 { margin-top: 0; }
+.perso-panel .intro-page { margin-bottom: 0; }
+
+.perso-grid { display: grid; gap: 16px; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); margin-bottom: 20px; }
+.perso-grid .perso-panel { margin-bottom: 0; }
+
+/* Tableaux */
+
+.perso-table { width: 100%; border-collapse: collapse; font-size: 13px; }
+
+.perso-table th {
+    text-align: left;
+    font-weight: 400;
+    font-size: 11px;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--perso-text-3);
+    padding: 6px 10px 6px 0;
+    border-bottom: 2px solid var(--perso-ink);
+    white-space: nowrap;
+}
+.perso-table td { padding: 9px 10px 9px 0; border-bottom: 1px solid var(--perso-rule-light); }
+.perso-table tbody tr:hover { background: #FBFAF6; }
+.perso-table .num { text-align: right; font-family: var(--perso-mono); color: var(--perso-text-2); }
+.perso-table .mono { font-family: var(--perso-mono); }
+
+.perso-badge {
+    background: var(--perso-ink);
+    color: var(--perso-amber);
+    font-family: var(--perso-mono);
+    font-size: 11px;
+    padding: 2px 7px;
+    white-space: nowrap;
+    font-weight: bold;
+}
+.perso-badge.prive { background: var(--perso-rule); color: var(--perso-text-2); }
+
+/* Boutons */
+
+.perso-btn, button.perso-btn, input[type="submit"].perso-btn {
+    display: inline-block;
+    background: var(--perso-ink);
+    color: #FFFFFF;
+    border: 1px solid var(--perso-ink);
+    border-radius: 2px;
+    padding: 8px 16px;
+    font-family: var(--perso-sans);
+    font-size: 13px;
+    cursor: pointer;
+    text-decoration: none;
+}
+.perso-btn:hover { background: var(--perso-ink-soft); color: #FFFFFF; }
+
+.perso-btn.ghost { background: transparent; color: var(--perso-ink); border-color: var(--perso-rule); }
+.perso-btn.ghost:hover { background: var(--perso-surface); border-color: var(--perso-ink); color: var(--perso-ink); }
+
+.perso-actions { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 20px; }
+.perso-actions form { margin: 0; }
+
+/* Divers */
+
+.perso-empty { border: 1px dashed var(--perso-rule); padding: 28px 22px; color: var(--perso-text-3); font-size: 14px; }
+.perso-meta { font-family: var(--perso-mono); font-size: 12px; color: var(--perso-text-2); }
+
+.perso-dl { margin: 0; font-size: 14px; }
+.perso-dl dt { font-size: 11px; letter-spacing: 0.1em; text-transform: uppercase; color: var(--perso-text-3); margin-top: 14px; }
+.perso-dl dt:first-child { margin-top: 0; }
+.perso-dl dd { margin: 2px 0 0; font-family: var(--perso-mono); }
 
 .perso-messages { list-style: none; padding: 0; margin: 0 0 22px; }
 .perso-messages li { border-left: 3px solid var(--perso-amber); background: var(--perso-surface); padding: 10px 14px; font-size: 14px; }
@@ -87,89 +198,3 @@ a:hover { color: var(--perso-amber-dark); }
 
 .perso-banner { display: block; width: 100%; height: auto; margin-bottom: 12px; }
 .perso-footer p { margin: 0; }
-
-
-/* ---------- Page ---------- */
-
-.perso-eyebrow {
-    font-size: 11px;
-    letter-spacing: 0.14em;
-    text-transform: uppercase;
-    color: var(--perso-text-3);
-    margin-bottom: 4px;
-}
-
-h1.perso-title { font-size: 26px; font-weight: 500; margin: 0 0 6px; letter-spacing: -0.015em; }
-.perso-lede { color: var(--perso-text-2); margin: 0 0 28px; max-width: 62ch; }
-h2 { font-size: 18px; font-weight: 500; margin: 36px 0 12px; }
-
-.perso-panel {
-    background: var(--perso-surface);
-    border: 1px solid var(--perso-rule);
-    padding: 20px 22px;
-    margin-bottom: 20px;
-}
-.perso-panel h2 { margin-top: 0; }
-.perso-panel .perso-lede { margin-bottom: 0; }
-
-.perso-grid { display: grid; gap: 16px; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); margin-bottom: 20px; }
-.perso-grid .perso-panel { margin-bottom: 0; }
-
-/* ---------- Boutons ---------- */
-
-.perso-btn, button.perso-btn {
-    display: inline-block;
-    background: var(--perso-ink);
-    color: #FFFFFF;
-    border: 1px solid var(--perso-ink);
-    border-radius: 2px;
-    padding: 8px 16px;
-    font-family: var(--perso-sans);
-    font-size: 13px;
-    cursor: pointer;
-    text-decoration: none;
-}
-.perso-btn:hover { background: var(--perso-ink-soft); color: #FFFFFF; }
-
-.perso-btn--ghost { background: transparent; color: var(--perso-ink); border-color: var(--perso-rule); }
-.perso-btn--ghost:hover { background: var(--perso-surface); border-color: var(--perso-ink); color: var(--perso-ink); }
-
-.perso-actions { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 20px; }
-.perso-actions form { margin: 0; }
-
-
-/* ---------- Compte ---------- */
-
-.perso-account { display: flex; align-items: center; gap: 12px; }
-
-.perso-avatar {
-    width: 30px; height: 30px;
-    border: 1px solid var(--perso-amber);
-    border-radius: 2px;
-    color: var(--perso-amber);
-    font-family: var(--perso-mono);
-    font-size: 11px;
-    display: flex; align-items: center; justify-content: center;
-    letter-spacing: 0.04em;
-}
-a.perso-avatar:hover { background: var(--perso-amber); color: var(--perso-ink); }
-
-.perso-signin {
-    color: var(--perso-amber);
-    font-size: 12px;
-    letter-spacing: 0.08em;
-    text-transform: uppercase;
-    border: 1px solid var(--perso-amber);
-    border-radius: 2px;
-    padding: 6px 12px;
-}
-.perso-signin:hover { background: var(--perso-amber); color: var(--perso-ink); }
-
-.perso-dl { margin: 0; font-size: 14px; }
-.perso-dl dt { font-size: 11px; letter-spacing: 0.1em; text-transform: uppercase; color: var(--perso-text-3); margin-top: 14px; }
-.perso-dl dt:first-child { margin-top: 0; }
-.perso-dl dd { margin: 2px 0 0; font-family: var(--perso-mono); }
-
-.perso-table { width: 100%; border-collapse: collapse; font-size: 13px; }
-.perso-table td { padding: 9px 10px 9px 0; border-bottom: 1px solid var(--perso-rule-light); }
-.perso-table .num { text-align: right; font-family: var(--perso-mono); color: var(--perso-text-2); }

@@ -1,57 +1,59 @@
 {% extends "base.html" %}
 
-{% block title %}Créer un compte — PlasmidForge{% endblock %}
+{% block title %}Créer un compte - PlasmidForge{% endblock %}
 
 {% block content %}
-  <p class="perso-eyebrow">Compte</p>
+  <p class="label-haut">Compte</p>
   <h1 class="perso-title">Créer un compte</h1>
-  <p class="perso-lede">L'adresse e-mail sert d'identifiant.</p>
+  <p class="intro-page">L'adresse e-mail sert d'identifiant.</p>
 
   <form class="perso-form" action="{% url 'connexion-createaccount' %}" method="post">
     {% csrf_token %}
 
     {% if form.non_field_errors %}
+
     <ul class="perso-errors">
-      {% for error in form.non_field_errors %}<li>{{ error }}</li>{% endfor %}
+      {% for error in form.non_field_errors %}
+        <li>{{ error }}</li>
+      {% endfor %}
     </ul>
+    
     {% endif %}
 
     {% for field in form %}
+
       {% if field.name != 'password1' and field.name != 'password2' %}
+
       <div class="perso-field">
         <label for="{{ field.id_for_label }}">{{ field.label }}</label>
-
         {{ field }}
         {% if field.help_text %}<p class="perso-help">{{ field.help_text }}</p>{% endif %}
         {{ field.errors }}
-
-
       </div>
+
       {% endif %}
+
     {% endfor %}
 
     <div class="perso-field">
       <label for="{{ form.password1.id_for_label }}">Mot de passe</label>
-
       {{ form.password1 }}
       <p class="perso-help">
-        Au moins 8 caractères, pas uniquement numérique, différent de vos informations
-        personnelles, et pas un mot de passe courant.
+        Au moins 8 caractères, pas uniquement numérique, différent de vos informations personnelles, et pas un mot de passe courant.
       </p>
       {{ form.password1.errors }}
     </div>
 
     <div class="perso-field">
       <label for="{{ form.password2.id_for_label }}">Confirmation du mot de passe</label>
-
       {{ form.password2 }}
       {{ form.password2.errors }}
-
     </div>
 
     <div class="perso-actions">
       <button type="submit" class="perso-btn">Créer le compte</button>
-      <a class="perso-btn perso-btn--ghost" href="{% url 'connexion-login' %}">J'ai déjà un compte</a>
+      <a class="perso-btn ghost" href="{% url 'connexion-login' %}">J'ai déjà un compte</a>
     </div>
   </form>
+
 {% endblock %}

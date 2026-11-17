@@ -1,19 +1,17 @@
 {% extends "base.html" %}
 
 {% block content %}
-  <p class="perso-eyebrow">Assemblage de plasmides</p>
+  <p class="label-haut">Assemblage de plasmides</p>
   <h1 class="perso-title">{% if user.is_authenticated %}Bonjour {{ user.first_name }}{% else %}PlasmidForge{% endif %}</h1>
-  <p class="perso-lede">
-    Préparez et contrôlez vos campagnes d'assemblage MoClo et Golden Gate : trouvez les
-    plasmides d'entrée, calculez les dilutions, simulez les gels de contrôle.
+  <p class="intro-page">
+    Préparez et contrôlez vos campagnes d'assemblage MoClo et Golden Gate : trouvez les plasmides d'entrée, calculez les dilutions et simulez les campages.
   </p>
 
   <div class="perso-grid">
     <div class="perso-panel">
       <h2>Simulator</h2>
-      <p class="perso-lede">
-        Partez d'un template rempli, d'une collection de séquences et d'une table de
-        correspondance, et simulez la campagne.
+      <p class="intro-page">
+        Partez d'un template rempli, d'une collection de séquences et d'une table de correspondance et simulez la campagne.
       </p>
       <div class="perso-actions">
         <a class="perso-btn" href="{% url 'simulator-home' %}">Ouvrir</a>
@@ -22,27 +20,27 @@
 
     <div class="perso-panel">
       <h2>Designer</h2>
-      <p class="perso-lede">
-        Décrivez la structure d'un assemblage — colonnes, types, enzyme — et générez
-        le template vide à remplir.
+      <p class="intro-page">
+        Décrivez la structure d'un template (colonnes, types, enzyme) et générez le template vide à remplir.
       </p>
       <div class="perso-actions">
-        <a class="perso-btn perso-btn--ghost" href="{% url 'designer-home' %}">Ouvrir</a>
+        <a class="perso-btn ghost" href="{% url 'designer-home' %}">Ouvrir</a>
       </div>
     </div>
   </div>
 
   {% if not user.is_authenticated %}
+
     <div class="perso-panel">
-      <p class="perso-lede">
-        La consultation est libre. Pour conserver vos collections, vos correspondances et
-        l'historique de vos campagnes, créez un compte.
+      <p class="intro-page">
+        La consultation est libre. Pour conserver vos collections, vos correspondances et l'historique de vos campagnes, créez un compte.
       </p>
       <div class="perso-actions">
         <a class="perso-btn" href="{% url 'connexion-login' %}">Se connecter</a>
-        <a class="perso-btn perso-btn--ghost" href="{% url 'connexion-createaccount' %}">Créer un compte</a>
+        <a class="perso-btn ghost" href="{% url 'connexion-createaccount' %}">Créer un compte</a>
       </div>
     </div>
+    
   {% endif %}
-  
+
 {% endblock %}

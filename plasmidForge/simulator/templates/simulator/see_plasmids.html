@@ -1,13 +1,15 @@
 {% extends "base.html" %}
 
-{% block title %}Plasmides — PlasmidForge{% endblock %}
+{% block title %}Plasmides - PlasmidForge{% endblock %}
 
 {% block content %}
-  <p class="perso-eyebrow">Recherche</p>
+
+  <p class="label-haut">Recherche</p>
   <h1 class="perso-title">Plasmides</h1>
-  <p class="perso-lede">{{ plasmids|length }} séquence{{ plasmids|length|pluralize }} en base.</p>
+  <p class="intro-page">{{ plasmids|length }} séquences en base.</p>
 
   {% if plasmids %}
+
   <table class="perso-table">
     <thead>
       <tr>
@@ -25,6 +27,9 @@
     </tbody>
   </table>
   {% else %}
-  <div class="perso-empty">Aucun plasmide en base. Lancez <span class="perso-meta">manage.py load_data</span>.</div>
+
+  <p>Aucun plasmide en base. Lancez <code>python manage.py load_data</code>.</p>
+
   {% endif %}
+
 {% endblock %}

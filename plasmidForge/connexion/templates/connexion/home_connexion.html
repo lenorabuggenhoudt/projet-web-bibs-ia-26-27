@@ -1,27 +1,28 @@
 {% extends "base.html" %}
 
-{% block title %}Compte — PlasmidForge{% endblock %}
+{% block title %}Compte - PlasmidForge{% endblock %}
 
 {% block content %}
-  <p class="perso-eyebrow">Compte</p>
+  <p class="label-haut">Compte</p>
   <h1 class="perso-title">Accéder à votre compte</h1>
-  <p class="perso-lede">
-    Un compte permet de conserver vos collections de plasmides, vos tables de
-    correspondance et l'historique de vos campagnes.
+  <p class="intro-page">
+    Un compte permet de conserver vos collections de plasmides, vos tables de correspondance et l'historique de vos campagnes.
   </p>
 
   <div class="perso-grid">
     <div class="perso-panel">
-      <h2 style="margin-top:0">J'ai déjà un compte</h2>
+      <h2>J'ai déjà un compte</h2>
+
       <div class="perso-actions">
         <a class="perso-btn" href="{% url 'connexion-login' %}">Se connecter</a>
       </div>
     </div>
 
     <div class="perso-panel">
-      <h2 style="margin-top:0">Je n'en ai pas encore</h2>
+      <h2>Je n'en ai pas encore</h2>
+
       <div class="perso-actions">
-        <a class="perso-btn perso-btn--ghost" href="{% url 'connexion-createaccount' %}">Créer un compte</a>
+        <a class="perso-btn ghost" href="{% url 'connexion-createaccount' %}">Créer un compte</a>
       </div>
     </div>
   </div>

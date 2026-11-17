@@ -1,18 +1,21 @@
 {% extends "base.html" %}
 
-{% block title %}Connexion — PlasmidForge{% endblock %}
+{% block title %}Connexion - PlasmidForge{% endblock %}
 
 {% block content %}
-  <p class="perso-eyebrow">Compte</p>
+  <p class="label-haut">Compte</p>
   <h1 class="perso-title">Connexion</h1>
-  <p class="persp-lede">Identifiez-vous avec votre adresse e-mail.</p>
+  <p class="intro-page">Identifiez-vous avec votre adresse e-mail.</p>
 
   <form class="perso-form" action="{% url 'connexion-login' %}" method="post">
     {% csrf_token %}
 
     {% if form.non_field_errors %}
+    
     <ul class="perso-errors">
-      {% for error in form.non_field_errors %}<li>{{ error }}</li>{% endfor %}
+      {% for error in form.non_field_errors %}
+        <li>{{ error }}</li>
+      {% endfor %}
     </ul>
     {% endif %}
 
@@ -20,7 +23,7 @@
 
     <div class="perso-actions">
       <button type="submit" class="perso-btn">Se connecter</button>
-      <a class="perso-btn perso-btn--ghost" href="{% url 'connexion-createaccount' %}">Créer un compte</a>
+      <a class="perso-btn ghost" href="{% url 'connexion-createaccount' %}">Créer un compte</a>
     </div>
   </form>
 {% endblock %}
