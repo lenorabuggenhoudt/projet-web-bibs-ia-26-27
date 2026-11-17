@@ -1,5 +1,6 @@
 from django.urls import path
 
+
 from . import views
 
 urlpatterns = [
@@ -8,4 +9,5 @@ urlpatterns = [
     path("find-plasmid", views.see_plasmid, name="simulator-find-plasmid"),
     path("simulate-campaign", views.see_simulate_campagne, name="simulate-campagne"),
     path("find-plamids-collection", views.see_collections_plasmids, name="plasmid-collections"),
-path("results-InSillyCo/<str:name_campaign>", views.see_results, name="results"),]
+    path("results-InSillyCo/<str:name_campaign>", views.see_results, name="results"),]
+

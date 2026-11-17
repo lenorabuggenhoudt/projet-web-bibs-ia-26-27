@@ -14,4 +14,8 @@
     <li>Fichier de correspondance : {{ simulation.file_corresp.name }}</li>
 </ul>
 
+{% if simulation.result_file %}
+  <a href="{{ simulation.result_file.url }}" download>Télécharger les résultats</a>
+{% endif %}
+
 <a href="{% url 'simulate-campagne' %}">Nouvelle simulation</a>
