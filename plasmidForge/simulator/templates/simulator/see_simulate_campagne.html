@@ -1,55 +1,80 @@
-<!DOCTYPE html>
-<html>
-<head>
-    <title>Simulator</title>
-    
-</head>
-<body>
-    <h1>Simulate campaign</h1>
-    
-    <form method="post" action="{% url 'simulate-campagne' %}" enctype="multipart/form-data">
-        {% csrf_token %}
-        <label for="name_campaign">Name of the campaign:</label>
-        <input type="text" id="name_campaign" name="name_campaign" required><br><br>
+{% extends "base.html" %}
 
-        <label for="template_file">Template file filled:</label>
-        <input type="file" id="template_file" name="template_file" required><br><br>
+{% block title %}Simuler une campagne - PlasmidForge{% endblock %}
 
-        <label for="archive_sequence">Archive of sequences:</label>
-        <input type="file" id="archive_sequence" name="archive_sequence" required><br><br>
+{% block content %}
+  <h1 class="perso-title">Simuler une campagne</h1>
 
-        <label for="file_corresp">File of correspondance :</label>
-        <input type="file" id="file_corresp" name="file_corresp" required><br><br>
+  {% if error %}
 
-        <label for="amorces_PCR">PCR amorces (optionnal)</label>
-        <input type="text" id="amorces_PCR" name="amorces_PCR"><br><br>
+  <ul class="perso-errors">
+    <li>{{ error }}</li>
+  </ul>
+  {% endif %}
 
-        <label for="primers_file">Primers file (optional, CSV):</label>
-        <input type="file" id="primers_file" name="primers_file"><br><br>
+  <form class="perso-form" method="post" action="{% url 'simulate-campagne' %}" enctype="multipart/form-data">
+    {% csrf_token %}
 
-        <label for="enzymes">Enzymes (optionnal):</label>
-        <input type="text" id="enzymes" name="enzymes"><br><br>
+    <div class="perso-field">
+      <label for="name_campaign">Nom de la campagne</label>
+      <input type="text" id="name_campaign" name="name_campaign" required>
+    </div>
 
-        <label for="concentration_plasmid">Concentration of plasmid (optionnal):</label>
-        <input type="number" step="any" id="concentration_plasmid" name="concentration_plasmid" placeholder="200">
+    <div class="perso-field">
+      <label for="template_file">Template rempli</label>
+      <input type="file" id="template_file" name="template_file" required>
+    </div>
 
+    <div class="perso-field">
+      <label for="archive_sequence">Archive des séquences</label>
+      <input type="file" id="archive_sequence" name="archive_sequence" required>
+    </div>
 
-        <br><br>
+    <div class="perso-field">
+      <label for="file_corresp">Table de correspondance</label>
+      <input type="file" id="file_corresp" name="file_corresp" required>
+    </div>
 
-        {% if user.is_authenticated %}
-            <label for="is_public">Make the campaign public:</label>
-            <input type="checkbox" id="is_public" name="is_public"><br><br>
-        {% else %}
-            <p><em>You are not logged in: you will see the results, but nothing will be saved.
-            Log in to save your campaign.</em></p>
-        {% endif %}
+    <h2>Paramètres optionnels</h2>
 
+    <div class="perso-field">
+      <label for="amorces_PCR">Amorces PCR</label>
+      <input type="text" id="amorces_PCR" name="amorces_PCR">
+    </div>
 
-        <button type="submit">Simulate the campaign</button>
-    </form>
-    {% if error %}
-    <p style="color:red;">{{ error }}</p>
+    <div class="perso-field">
+      <label for="primers_file">Fichier d'amorces (CSV)</label>
+      <input type="file" id="primers_file" name="primers_file">
+    </div>
+
+    <div class="perso-field">
+      <label for="enzymes">Enzymes</label>
+      <input type="text" id="enzymes" name="enzymes">
+    </div>
+
+    <div class="perso-field">
+      <label for="concentration_plasmid">Concentration des plasmides</label>
+      <input type="number" step="any" id="concentration_plasmid" name="concentration_plasmid" placeholder="200">
+    </div>
+
+    {% if user.is_authenticated %}
+
+    <div class="perso-field">
+      <label for="is_public" style="display:inline; text-transform:none; letter-spacing:0; font-size:14px; color:var(--perso-text);">
+        <input type="checkbox" id="is_public" name="is_public" style="margin-right:8px;">
+        Rendre la campagne publique
+      </label>
+    </div>
+    {% else %}
+    <p class="perso-help">
+      Vous n'êtes pas connecté : vous verrez les résultats, mais rien ne sera enregistré.
+      <a href="{% url 'connexion-login' %}">Connectez-vous</a> pour conserver votre campagne.
+    </p>
     {% endif %}
-    
-</body>
-</html>
+
+    <div class="perso-actions">
+      <button type="submit" class="perso-btn">Simuler la campagne</button>
+      <a class="perso-btn ghost" href="{% url 'simulator-home' %}">Annuler</a>
+    </div>
+  </form>
+{% endblock %}
