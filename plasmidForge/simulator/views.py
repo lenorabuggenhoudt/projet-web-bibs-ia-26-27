@@ -1,11 +1,19 @@
 import os
+import zipfile
+import base64
 from pathlib import Path
-from django.shortcuts import render
-from .models import CollectionPlasmids, Template
-from django.http import FileResponse, Http404
-from django.shortcuts import get_object_or_404
 
-# Create your views here. 
+from django.core.files.storage import default_storage
+from django.db import transaction
+from django.http import FileResponse, Http404, HttpResponseNotAllowed
+from django.shortcuts import render, redirect, get_object_or_404
+
+
+from .models import Campagne, CollectionPlasmids, Correspondance, Primers, Resultats, Template, DEFAULT_MASS_CONCENTRATION
+from .utils import is_genbank_member, run_simulation, run_simulation_anonyme
+
+
+
 def home(request):
     return render(request, "simulator/home_simulator.html", {})
 
@@ -28,7 +36,7 @@ def download_template(request, template_name) :
     if not template.is_public:
         if not request.user.is_authenticated:
             raise Http404("Template not found")
-        if template.proprietaire != request.user :
+        if template.owner != request.user :
             raise Http404("Template not found")
 
     if not template.file_csv:
@@ -43,32 +51,176 @@ def download_template(request, template_name) :
 def see_plasmid(request) :
     return render(request, "simulator/see_plasmids.html", {})
 
+# Petite fonction pour déziper les zip de plasmides
+def _plasmids_in_zip(uploaded_zip):
+    """Liste des id de plasmides (nom des .gb sans extension) contenus dans le zip uploadé."""
+    with zipfile.ZipFile(uploaded_zip) as z:
+        ids = [Path(n).stem for n in z.namelist() if is_genbank_member(n)]
+    uploaded_zip.seek(0)  # on rembobine pour pouvoir enregistrer le fichier ensuite (lire dans le bon sens)
+    return ids
+
+SIMULATE_PAGE = "simulator/see_simulate_campagne.html"
+
+
 def see_simulate_campagne(request) :
-    
-    context = dict()
-    
-    if request.method == "POST":
-        name_campaign = request.POST.get("name_campaign")
+
+    #ptit raccourcis pour les erreurs
+    def error(msg):
+        return render(request, SIMULATE_PAGE, {"error": msg})
+
+    if request.method == "GET":
+        return render(request, SIMULATE_PAGE, {})
+    if request.method != "POST":
+        return HttpResponseNotAllowed(["GET", "POST"])
+
+    if request.method == "POST": # bon il est tjrs vrai mais flemme  
+
+        # On récupère les infos (lecture formulaire )
+        name = (request.POST.get("name_campaign") or "").strip()
+        primers_upload = request.FILES.get("primers_file")
         template_file = request.FILES.get("template_file")
-        archive_sequence = request.FILES.get("archive_sequence")
+        archive_seq = request.FILES.get("archive_sequence")
         file_corresp = request.FILES.get("file_corresp")
-        amorces_PCR = request.POST.get("amorces_PCR")
-        enzymes = request.POST.get("enzymes")
-        concentration_plasmid = request.POST.get("concentration_plasmid")
-        context = {
-            "name_campaign": name_campaign,
-            "template_file": template_file,
-            "archive_sequence": archive_sequence,
-            "file_corresp": file_corresp,
-            "amorces_PCR": amorces_PCR,
-            "enzymes": enzymes,
-            "concentration_plasmid": concentration_plasmid
-        }
-    elif request.method == "GET":
-        pass
-    else: 
-        raise ValueError("Invalid request method. Only GET and POST are allowed.")
-    return render(request, "simulator/see_simulate_campagne.html", context)
+
+        # vérification 
+        if not name: 
+            return error("Le nom de la campagne est obligatoire.") # comme ca on a bien notre pk
+        if len(name) > 20:
+            return error("Le nom de la campagne doit faire 20 caractères maximum.") # pour que ce soit corda avec la bd
+        if not (template_file and archive_seq and file_corresp):
+            return error("Le template, l'archive de séquences et le fichier de correspondance sont obligatoires.") #fichier minimaux pr insillyco
+    
+        primer_pair = (request.POST.get("amorces_PCR") or "").strip()
+        enzymes = (request.POST.get("enzymes") or "").strip()
+        is_public = request.POST.get("is_public") == "on"
+
+        # Concentration : optionnelle, convertie en float. Je crois que le fichier html renvoie une chaine de cara
+        # Donc on fait en sorte d'avoir un float pr insillyclo
+        # + on rajoute un securité si None
+        concentration = request.POST.get("concentration_plasmid", "").strip()
+        if concentration:
+            try:
+                concentration = float(concentration)
+            except ValueError:
+                return error("La concentration doit être un nombre.")
+        else:
+            concentration = DEFAULT_MASS_CONCENTRATION
+
+        # Vérif du zip : utile dans les deux cas -> AVANT le test de connexion
+        try:
+            plasmid_ids = _plasmids_in_zip(archive_seq)
+        except zipfile.BadZipFile:
+            return error("L'archive de séquences n'est pas un fichier .zip valide.")
+        if not plasmid_ids:
+            return error("Aucun fichier .gb trouvé dans l'archive.")
+
+
+        # Si Pas connecté : on simule, on renvoie le zip, et on n'enregistre RIEN
+        if not request.user.is_authenticated:
+            try:
+                filename, content = run_simulation_anonyme(
+                    name, template_file, file_corresp, archive_seq,
+                    primer_pair=primer_pair, enzymes=enzymes, default_concentration=concentration,
+                    primers_upload=primers_upload
+                )
+            except Exception as e:
+                return error(f"Erreur pendant la simulation : {e}")
+            return render(request, "simulator/see_results.html", {
+                "anonyme": True,
+                "campagne": {
+                    "name": name,
+                    "primer_pair": primer_pair,
+                    "enzymes": enzymes,
+                    "default_concentration": concentration,
+                },
+                "fichiers_anonyme": {
+                    "template": template_file.name,
+                    "archive": archive_seq.name,
+                    "correspondance": file_corresp.name,
+                    "nb_plasmides": len(plasmid_ids),
+                },
+                "download_name": filename,
+                "download_url": "data:application/zip;base64," + base64.b64encode(content).decode(), # le zip est mis dans le lien (donc dans la page)
+            })
+
+
+        # Connecté : on enregistre tout
+        user = request.user
+
+        # verification unicité
+        if (Campagne.objects.filter(name=name).exists()
+                or Template.objects.filter(name=name).exists()
+                or Correspondance.objects.filter(name_campagne=name).exists()
+                or CollectionPlasmids.objects.filter(name=name).exists()):
+            return error(f"Le nom « {name} » existe déjà.")
+        
+        saved_files = []  # fichiers écrits sur le disque, à supprimer si ça plante
+
+        # On enregistre tout !
+        try:
+            with transaction.atomic(): # permet l'annulation si erreur
+                template = Template.objects.create(
+                    name=name, owner=user, is_public=is_public, file_csv=template_file,
+                )
+                saved_files.append(template.file_csv.name)
+
+                correspondance = Correspondance.objects.create(
+                    name_campagne=name, owner=user, is_public=is_public, file_csv=file_corresp,
+                )
+                saved_files.append(correspondance.file_csv.name)
+
+                primer = None
+                if primers_upload:
+                    primer = Primers.objects.create(
+                        name=name, owner=user, is_public=is_public, file_csv=primers_upload
+                    )
+                    saved_files.append(primer.file_csv.name)
+
+                # path_zip est un FilePathField (juste un chemin) : on écrit le zip nous-mêmes
+                zip_name = default_storage.save(f"plasmids/collections/{name}.zip", archive_seq)
+                saved_files.append(zip_name)
+                collection = CollectionPlasmids.objects.create(
+                    name=name,
+                    is_public=is_public,
+                    proprietaire=user,
+                    path_zip=default_storage.path(zip_name),
+                    list_id_plasmids_in=plasmid_ids,
+                )
+
+                campagne = Campagne.objects.create(
+                    name=name,
+                    template=template,
+                    collection=collection,
+                    correspondance=correspondance,
+                    owner=user,
+                    is_public=is_public,
+                    primer_pair=primer_pair,
+                    enzymes=enzymes,
+                    default_concentration=concentration,
+                    primer = primer
+                )
+
+                resultats = run_simulation(campagne)
+                saved_files.append(resultats.file_res.name)
+        except Exception as e:
+            for f in saved_files:
+                default_storage.delete(f)
+            return error(f"Erreur pendant la simulation : {e}")
+
+        return redirect("results", name_campaign=campagne.name)
+
+
+
+def see_results(request, name_campaign):
+    campagne = get_object_or_404(Campagne, name=name_campaign)
+    # Campagne privée : visible seulement par son propriétaire
+    if not campagne.is_public and campagne.owner != request.user:
+        raise Http404("Campagne introuvable")
+    resultats = Resultats.objects.filter(campagne=campagne).first()
+    return render(request, "simulator/see_results.html",
+                  {"campagne": campagne, "resultats": resultats})
+
+
 
 def see_collections_plasmids(request) :
     collections = CollectionPlasmids.objects.all()
