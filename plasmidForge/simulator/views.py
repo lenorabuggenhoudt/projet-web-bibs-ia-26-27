@@ -73,16 +73,14 @@ def see_simulate_campagne(request) :
         raise ValueError("Invalid request method. Only GET and POST are allowed.")
     return render(request, "simulator/see_simulate_campagne.html", context)
 
-def see_collections_plasmids(request) :
+def see_collections_plasmids(request):
     collections = CollectionPlasmids.objects.all()
-    if request.user.is_authenticated :
-        print("balbla")
-        for c in collections :
-            print(c.is_public) 
-        visible_collections = [c for c in collections if (c.is_public or c.proprietaire == request.user)] # à vérifier
-    else :
+    if request.user.is_authenticated:
+        visible_collections = [c for c in collections if (c.is_public or c.proprietaire == request.user)]
+    else:
         visible_collections = [c for c in collections if c.is_public]
-    context = { 'collections' : visible_collections }
+    
+    context = {'collections': visible_collections}
     return render(request, "simulator/see_collections_plasmids.html", context)
 
 

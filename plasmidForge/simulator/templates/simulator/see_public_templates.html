@@ -1,20 +1,43 @@
-<!DOCTYPE html>
-<html>
-<head>
-    <title>Simulator</title>
-    
-</head>
-<body>
-    <h1>Find all public campagnes templates here </h1>
-    {% for t in templates %}
-    <div>
-        <h3> -- </h3>
-        <h3>{{ t.name }}</h3> 
-        <p>Owner: {{ t.owner.first_name }} {{ t.owner.last_name}}</p>   
-        <a href="{% url 'download_template' t.name %}">
-        <button type="button">Download Template</button>
-        </a>
-    </div>
-{% endfor %}
-</body>
-</html>
+{% extends "base.html" %}
+
+{% block title %}Templates - PlasmidForge{% endblock %}
+
+{% block content %}
+
+  <a class="retour" href="./">&larr; Retour</a>
+  <p class="label-haut">Catalogue</p>
+  <h1 class="perso-title">Templates de campagne</h1>
+  <p class="intro-page">
+    Un template décrit la structure d'un assemblage : les colonnes de plasmides d'entrée et le type attendu dans chacune. Téléchargez-le, remplissez une ligne par plasmide à produire, puis lancez la simulation.
+  </p>
+
+  {% if templates %}
+
+  <table class="perso-table">
+    <thead>
+      <tr>
+        <th>Nom</th>
+        <th>Visibilité</th>
+        <th>Propriétaire</th>
+        <th></th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for template in templates %}
+      <tr>
+        <td class="mono">{{ template.name }}</td>
+        <td><span class="perso-badge">public</span></td>
+        <td class="perso-meta">{{ template.owner.email }}</td>
+        <td><a href="download/template/{{ template.name }}">Télécharger</a></td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+  {% else %}
+  <div class="perso-empty">Aucun template public. Lancez <span class="perso-meta">manage.py load_data</span>.</div>
+  {% endif %}
+
+  <div class="perso-actions">
+    <a class="perso-btn" href="{% url 'simulate-campagne' %}">Simuler une campagne</a>
+  </div>
+{% endblock %}

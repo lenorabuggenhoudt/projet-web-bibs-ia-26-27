@@ -143,7 +143,7 @@ h2 { font-size: 18px; font-weight: 500; margin: 36px 0 12px; }
 
 .perso-badge {
     background: var(--perso-ink);
-    color: var(--perso-amber);
+    color: var(--perso-page);
     font-family: var(--perso-mono);
     font-size: 11px;
     padding: 2px 7px;

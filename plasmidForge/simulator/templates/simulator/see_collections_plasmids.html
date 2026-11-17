@@ -3,14 +3,14 @@
 {% block title %}Collections - PlasmidForge{% endblock %}
 
 {% block content %}
+  <a class="retour" href="./">&larr; Retour</a>
   <p class="label-haut">Catalogue</p>
   <h1 class="perso-title">Collections de plasmides</h1>
   <p class="intro-page">
     Une collection est un ensemble nommé de séquences, réutilisable d'une campagne à l'autre. Téléchargez-la pour la fournir au simulateur.
   </p>
 
-  {% if user.is_authenticated %}
-  <h2>Mes collections</h2>
+  <h2>{% if user.is_authenticated %}Collections accessibles{% else %}Collections publiques{% endif %}</h2>
   
   <table class="perso-table">
     <thead>
@@ -23,15 +23,18 @@
       </tr>
     </thead>
     <tbody>
+
       {% for collection in collections %}
       <tr>
         <td class="mono">{{ collection.name }}</td>
         <td>
+
           {% if collection.is_public %}
             <span class="perso-badge">publique</span>
           {% else %}
             <span class="perso-badge prive">privée</span>
           {% endif %}
+
         </td>
         <td class="num">{{ collection.list_id_plasmids_in|length }}</td>
         <td class="perso-meta">{{ collection.date_creation|date:'d/m/Y' }}</td>
@@ -39,10 +42,11 @@
       </tr>
       {% empty %}
       <tr>
-        <td colspan="5">Vous n'avez pas encore de collection.</td>
+        <td colspan="5">Aucune collection disponible.</td>
       </tr>
       {% endfor %}
+
     </tbody>
   </table>
-  {% endif %}
+
 {% endblock %}
