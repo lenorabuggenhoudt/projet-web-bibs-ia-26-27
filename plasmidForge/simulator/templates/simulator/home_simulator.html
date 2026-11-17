@@ -1,46 +1,72 @@
-<!DOCTYPE html>
-<html>
-<head>
-    <title>Simulator</title>
-    <style>
-        .btn {
-            display: inline-block;
-            padding: 12px 24px;
-            margin: 8px;
-            background: #54925c;
-            color: rgb(70, 69, 69);
-            text-decoration: none;
-            border-radius: 6px;
-            font-family: sans-serif;
-        }
-        .btn:hover { background: #418656; }
-    </style>
-</head>
-<body>
-    {% if user.is_authenticated %}
-            <h1>Hi {{ user.first_name }} ! Welcome to PlasmidForge Simulator</h1>
-            <p>You are currently logged in.</p>
-            <!-- Formulaire POST pour la déconnexion dans Django -->
-            <form action="{% url 'connexion-logout' %}" method="post" style="display: inline;">
-                {% csrf_token %}
-                <button type="submit" class="btn btn-logout">Logout</button>
-            </form>
-            <a class="btn" href="{% url 'simulator-find-templates' %}">Find Campagnes Templates</a>
-            <a class="btn" href="{% url 'simulate-campagne' %}">Simulate Campagnes</a>
-            <a class="btn" href="{% url 'plasmid-collections' %}">Public plasmids Collections</a>
-            <a class="btn" href="{% url 'simulator-find-plasmid' %}">Find Plasmids</a>
+{% extends "base.html" %}
 
-    {% else %}
-    <h1>Welcome to PlasmidForge Simulator </h1>
-    <p> You are not logged yet. <p>
-    <p> If you want to save your work, please log in or create an account before you start.  </p>
-    <p> To log in or create an account, please click the button below. </p>
-    <a class="btn" href="{% url 'simulator-find-templates' %}">Find Campagnes Templates</a>
-    <a class="btn" href="{% url 'simulate-campagne' %}">Simulate Campagnes</a>
-    <a class="btn" href="{% url 'plasmid-collections' %}">Public plasmids Collections</a>
-    <a class="btn" href="{% url 'simulator-find-plasmid' %}">Find Plasmids</a>
-    <a class="btn" href="{% url 'connexion-home' %}">Sign up / Log in</a>
-    {% endif %}
+{% block title %}Simulator - PlasmidForge{% endblock %}
 
-</body>
-</html>
+{% block content %}
+  <p class="label-haut">Module</p>
+  <h1 class="perso-title">Simulator</h1>
+  <p class="intro-page">
+    Partez d'un template de campagne rempli, d'une collection de séquences et d'une table de correspondance. Le simulateur résout les plasmides d'entrée, calcule les dilutions et prédit les gels de contrôle.
+  </p>
+
+  {% if not user.is_authenticated %}
+
+  <div class="perso-panel">
+    <p style="margin:0 0 4px">Vous n'êtes pas connecté.</p>
+    <p class="intro-page">
+      La consultation reste libre. Connectez-vous pour conserver vos collections, vos correspondances et l'historique de vos campagnes.
+    </p>
+
+    <div class="perso-actions">
+      <a class="perso-btn" href="{% url 'connexion-login' %}">Se connecter</a>
+      <a class="perso-btn ghost" href="{% url 'connexion-createaccount' %}">Créer un compte</a>
+    </div>
+  </div>
+  {% endif %}
+
+  <div class="perso-grid">
+    <div class="perso-panel">
+      <h2>Simuler une campagne</h2>
+      <p class="intro-page">
+        Déposez un template rempli et lancez la simulation.
+      </p>
+
+      <div class="perso-actions">
+        <a class="perso-btn" href="{% url 'simulate-campagne' %}">Lancer</a>
+      </div>
+    </div>
+
+    <div class="perso-panel">
+      <h2>Templates de campagne</h2>
+      <p class="intro-page">
+        Parcourez les templates publics et téléchargez celui à remplir.
+      </p>
+
+      <div class="perso-actions">
+        <a class="perso-btn ghost" href="{% url 'simulator-find-templates' %}">Parcourir</a>
+      </div>
+    </div>
+
+    <div class="perso-panel">
+      <h2>Collections de plasmides</h2>
+      <p class="intro-page">
+        Les collections publiques de séquences, et les vôtres.
+      </p>
+
+      <div class="perso-actions">
+        <a class="perso-btn ghost" href="{% url 'plasmid-collections' %}">Parcourir</a>
+      </div>
+    </div>
+
+    <div class="perso-panel">
+      <h2>Rechercher un plasmide</h2>
+      <p class="intro-page">
+        Par identifiant, nom, type, motif de séquence ou site de fixation.
+      </p>
+
+      <div class="perso-actions">
+        <a class="perso-btn ghost" href="{% url 'simulator-find-plasmid' %}">Rechercher</a>
+      </div>
+    </div>
+  </div>
+{% endblock %}

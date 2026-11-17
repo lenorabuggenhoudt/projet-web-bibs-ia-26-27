@@ -52,6 +52,7 @@ class Command(BaseCommand):
                         id_plasmid=plasmid_id,
                         defaults={
                             "owner": owner,
+                            "is_public": True,
                             "sequence": str(record.seq),
                             "length": len(record.seq),
                             "accession": record.annotations.get("accessions", [""])[0],
