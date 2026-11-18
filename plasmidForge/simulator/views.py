@@ -70,6 +70,29 @@ def _plasmids_in_zip(uploaded_zip):
     uploaded_zip.seek(0)  # on rembobine pour pouvoir enregistrer le fichier ensuite (lire dans le bon sens)
     return ids
 
+def download_plasmid(request, plasmid_id) :
+    plasmid = get_object_or_404(
+        Plasmid,
+        id_plasmid=plasmid_id
+    )
+    # Check droits d'accès
+    if not plasmid.is_public:
+        if not request.user.is_authenticated:
+            raise Http404("Collection not found")
+        if plasmid.owner != request.user :
+            raise Http404("Collection not found")
+
+
+    if not plasmid.file_gb:
+            raise Http404("Template file not found")
+    
+    return FileResponse(
+        plasmid.file_gb.open("rb"),
+        as_attachment=True,
+        filename=Path(plasmid.file_gb.name).name
+    )
+
+
 SIMULATE_PAGE = "simulator/see_simulate_campagne.html"
 
 
