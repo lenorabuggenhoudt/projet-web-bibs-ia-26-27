@@ -1,78 +1,119 @@
-
-from django.core.management.base import BaseCommand
-from simulator.models import CollectionPlasmids, Template, Plasmid
-from django.contrib.auth import get_user_model
+from pathlib import Path
 import random
+import shutil
+
+from django.conf import settings
+from django.contrib.auth import get_user_model
+from django.core.management.base import BaseCommand
+
+from simulator.models import CollectionPlasmids, Template
+
 
 class Command(BaseCommand):
-    help = "Generate 1000 random public collections and 300 public templates saved in the database"
-    
+    help = "Generate 1000 random public collections and 300 public templates (150 Simple, 150 Typed)"
+
+    TEMPLATE_SOURCES = [
+        (Path("../data_web/Simple_assembly/Campaign_Venus.xlsx"), "Simple", 150),
+        (Path("../data_web/Typed_assembly/Campaign_display_L1.xlsx"), "Typed", 150),
+    ]
+
+    COLLECTION_SOURCES = [
+        Path("collections/pMISC.zip"),
+        Path("collections/pMYTK.zip"),
+        Path("collections/pYS.zip"),
+        Path("collections/pYTK.zip"),
+    ]
+
     def handle(self, *args, **kwargs):
-        name = "generate_data"
-        User = get_user_model()
-        # get the first superuser to be the owner of the collections and templates
-        owner = User.objects.filter(is_superuser=True).first()
+        
+        # all collections and templates will be owned by the first superuser found in the database
+        owner = get_user_model().objects.filter(is_superuser=True).first()
         if not owner:
-            self.stdout.write(self.style.ERROR("No superuser found. Please create a superuser first."))
+            self.stdout.write(self.style.ERROR("No superuser found."))
             return
         
-        # Generate random collections and templates
-        self.generate_random_collections(owner)
-        self.generate_random_templates(owner)
+        # get the base directory from settings, or use the current working directory as a fallback
+        # this is useful for running the command from any location of the project, not just the root directory plasmidForge
+        base_dir = Path(getattr(settings, "BASE_DIR", Path.cwd()))
+        
+        nb_collections = self.generate_collections(owner, base_dir)
+        nb_templates = self.generate_templates(owner, base_dir)
 
         self.stdout.write(
-            self.style.SUCCESS(
-                "1000 public collections and 300 public templates have been generated successfully in the database"
-            )
+            self.style.SUCCESS(f"Generated {nb_collections} collections and {nb_templates} templates.")
         )
-        
-    def create_zip_file(self, path, list_id_plasmids):
-        # to do to have a zip file with the plasmids in the list_id_plasmids
-        pass
-    
-    def  create_csv_file(self, path):
-        # to do to have a csv file with the template
-        pass
-    
-    def generate_random_collections(self, owner):
-        existing_ids = list(Plasmid.objects.values_list("id_plasmid", flat=True)[:200])
 
-        collections = []
+    def duplicate_file(self, src, dest):
+        """copy a file from src to dest, creating parent directories if necessary
+        """
+        if not src.exists():
+            self.stdout.write(self.style.WARNING(f"Source introuvable : {src}"))
+            return False
+        dest.parent.mkdir(parents=True, exist_ok=True)
+        shutil.copy2(src, dest)
+        return True
+
+    def generate_collections(self, owner, base_dir):
+        """Generate 1000 random public collections based on the provided sources"""
+        
+        ids_by_name = {}
+        for src in self.COLLECTION_SOURCES:
+            collection_name = src.stem  #remove the .zip extension to get the collection name
+
+            collection_ids = (
+                CollectionPlasmids.objects.filter(name=collection_name)
+                .values_list("list_id_plasmids_in", flat=True)
+                .first()
+            )
+
+            ids_by_name[collection_name] = list(collection_ids)
+
+        collections_list = []
         for i in range(1000):
-            collection_name = f"Collection_{i + 1:04d}"
-            sample_k = min(len(existing_ids), random.randint(3, 10))
-            chosen_ids = random.sample(existing_ids, k=sample_k) if sample_k > 0 else []
-            zip_path = f"plasmids/collections/{collection_name}.zip"
-            collections.append(
+            name = f"Collection_{i + 1}" 
+            src_path = random.choice(self.COLLECTION_SOURCES)
+            dest_path = f"collections/{name}.zip"
+            
+            src_abs = (base_dir / src_path).resolve() # absolute path to the source file
+
+            self.duplicate_file(src_abs, base_dir / dest_path)
+            ids_plasmid_collection_src = ids_by_name[src_path.stem]
+
+            collections_list.append(
                 CollectionPlasmids(
-                    name=collection_name,
+                    name=name,
                     is_public=True,
                     proprietaire=owner,
-                    path_zip=zip_path,
-                    list_id_plasmids_in=chosen_ids,
+                    path_zip=dest_path,
+                    list_id_plasmids_in=ids_plasmid_collection_src,
                 )
             )
 
-        CollectionPlasmids.objects.bulk_create(collections, ignore_conflicts=True)
-        self.stdout.write(
-            self.style.SUCCESS(f"Creation of {len(collections)} public collections completed")
-        )
-        
-    def generate_random_templates(self, owner):
-        templates = []
-        for i in range(300):
-            template_name = f"Template_{i + 1:03d}"
-            csv_path = f"campagnes/templates/{template_name}.csv"
-            templates.append(
-                Template(
-                    name=template_name,
-                    owner=owner,
-                    is_public=True,
-                    file_csv=csv_path,
-                )
-            )
+        CollectionPlasmids.objects.bulk_create(collections_list, ignore_conflicts=True)
+        return len(collections_list)
 
-        Template.objects.bulk_create(templates, ignore_conflicts=True)
-        self.stdout.write(
-            self.style.SUCCESS(f"Creation of {len(templates)} public templates completed")
-        )
+    def generate_templates(self, owner, base_dir):
+        """Generate 300 random public templates based on the provided sources"""
+        templates_list = []
+        idx = 1
+
+        for src_path, template_type, count in self.TEMPLATE_SOURCES:
+            src_abs = (base_dir / src_path).resolve() # absolute path to the source file
+            for _ in range(count):
+                name = f"Template_{template_type}_{idx}"
+                idx += 1
+                dest_path = str(src_path.parent / f"{name}.xlsx")
+
+                self.duplicate_file(src_abs, base_dir / dest_path)
+
+                templates_list.append(
+                    Template(
+                        name=name,
+                        owner=owner,
+                        is_public=True,
+                        file_csv=dest_path,
+                    )
+                )
+
+        Template.objects.bulk_create(templates_list, ignore_conflicts=True)
+        return len(templates_list)
