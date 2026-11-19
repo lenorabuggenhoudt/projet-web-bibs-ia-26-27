@@ -70,6 +70,29 @@ def _plasmids_in_zip(uploaded_zip):
     uploaded_zip.seek(0)  # on rembobine pour pouvoir enregistrer le fichier ensuite (lire dans le bon sens)
     return ids
 
+def download_plasmid(request, plasmid_id) :
+    plasmid = get_object_or_404(
+        Plasmid,
+        id_plasmid=plasmid_id
+    )
+    # Check droits d'accès
+    if not plasmid.is_public:
+        if not request.user.is_authenticated:
+            raise Http404("Collection not found")
+        if plasmid.owner != request.user :
+            raise Http404("Collection not found")
+
+
+    if not plasmid.file_gb:
+            raise Http404("Template file not found")
+    
+    return FileResponse(
+        plasmid.file_gb.open("rb"),
+        as_attachment=True,
+        filename=Path(plasmid.file_gb.name).name
+    )
+
+
 SIMULATE_PAGE = "simulator/see_simulate_campagne.html"
 
 
@@ -161,7 +184,7 @@ def see_simulate_campagne(request) :
         # verification unicité
         if (Campagne.objects.filter(name=name).exists()
                 or Template.objects.filter(name=name).exists()
-                or Correspondance.objects.filter(name_campagne=name).exists()
+                or Correspondance.objects.filter(name=name).exists()
                 or CollectionPlasmids.objects.filter(name=name).exists()):
             return error(f"Le nom « {name} » existe déjà.")
         
@@ -176,7 +199,7 @@ def see_simulate_campagne(request) :
                 saved_files.append(template.file_csv.name)
 
                 correspondance = Correspondance.objects.create(
-                    name_campagne=name, owner=user, is_public=is_public, file_csv=file_corresp,
+                    name=name, owner=user, is_public=is_public, file_csv=file_corresp,
                 )
                 saved_files.append(correspondance.file_csv.name)
 
@@ -193,7 +216,7 @@ def see_simulate_campagne(request) :
                 collection = CollectionPlasmids.objects.create(
                     name=name,
                     is_public=is_public,
-                    proprietaire=user,
+                    owner=user,
                     path_zip=default_storage.path(zip_name),
                     list_id_plasmids_in=plasmid_ids,
                 )
@@ -236,7 +259,7 @@ def see_results(request, name_campaign):
 def see_collections_plasmids(request):
     collections = CollectionPlasmids.objects.all()
     if request.user.is_authenticated:
-        visible_collections = [c for c in collections if (c.is_public or c.proprietaire == request.user)]
+        visible_collections = [c for c in collections if (c.is_public or c.owner == request.user)]
     else:
         visible_collections = [c for c in collections if c.is_public]
     
