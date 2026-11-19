@@ -1,0 +1,87 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Extraction information from PlasmidForge database </title>
+    
+</head>
+<body>
+    <h1>Extract information from the database here</h1>
+    <h2> Collections </h2>
+    <a href="{% url 'download_all_collections' %}">
+    <button type="button">Download All accessible Collections</button>
+    </a>
+        {% for c in collections %}
+        <div>
+            <h3> -- </h3>
+            <h3>{{ c.name }}</h3> 
+            <p>Creation date : {{ c.date_creation }}</p>
+            <p>Owner: {{ c.owner.first_name }} {{ c.owner.last_name}}</p>  
+            <p>Contains plasmids:</p>
+            <ul>
+            {% for plasmid in c.plasmids_in.all %}
+                <li>{{ plasmid.id_plasmid }}</li>
+            {% empty %}
+                <li>No plasmids in this collection.</li>
+            {% endfor %}
+            </ul>
+            <a href="{% url 'download_collection' c.id %}">
+            <button type="button">Download Collection</button>
+            </a>
+        </div>
+        {% endfor %}
+    <h2> Plasmids </h2>
+    <a href="{% url 'download_all_plasmids' %}">
+    <button type="button">Download All accessible Plasmids </button></a>
+        {% for p in plasmids %}
+        <div>
+            <h3> -- </h3>
+            <h3>{{ p.id_plasmid }}</h3> 
+            <p>Owner: {{ p.owner.first_name }} {{ p.owner.last_name}}</p>  
+            <p>Sequence : {{ p.sequence }}, length : {{ p.length }}</p>  
+            <a href="{% url 'download_plasmid' p.id %}">
+            <button type="button">Download Plasmid</button>
+            </a>
+        </div>
+        {% endfor %}
+
+    <h2> Correspondances </h2>
+    <a href="{% url 'download_all_correspondances' %}">
+    <button type="button">Download All accessible correspondances </button></a>
+    {% for c in correspondances %}
+        <div>
+            <h3> -- </h3>
+            <h3>{{ c.name }}</h3> 
+            <p>Owner: {{ c.owner.first_name }} {{ c.owner.last_name}}</p>  
+            <p>Contains : {{ c.list_id_plasmids_in }}</p>  
+            <a href="{% url 'download_correspondance' c.id %}">
+            <button type="button">Download Correspondance</button>
+            </a>
+        </div>
+        {% endfor %}
+        
+    <h2> Templates </h2>
+    <a href="{% url 'download_all_templates' %}">
+    <button type="button">Download All accessible Templates </button></a>
+        {% for t in templates %}
+        <div>
+            <h3> -- </h3>
+            <h3>{{ t.name }}</h3> 
+            <p>Owner: {{ t.owner.first_name }} {{ t.owner.last_name}}</p>   
+            <a href="{% url 'download_template' t.id %}">
+            <button type="button">Download Template</button>
+            </a>
+        </div>
+        {% endfor %}
+    <h2> Campagnes </h2>
+        {% for c in campagnes %}
+        <div>
+            <h3> -- </h3>
+            <h3>{{ c.name }}</h3> 
+            <p>Owner: {{ c.owner.first_name }} {{ c.owner.last_name}}</p>   
+            <a href="{% url 'download_campagne' c.id %}">
+            <button type="button">Download Campagne</button>
+            </a>
+        </div>
+        {% endfor %}
+</body>
+</html>

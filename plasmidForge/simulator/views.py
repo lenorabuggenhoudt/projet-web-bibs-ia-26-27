@@ -6,7 +6,9 @@ from django.shortcuts import render
 from .models import CollectionPlasmids, Template, Plasmid
 from django.http import FileResponse, Http404
 from django.shortcuts import get_object_or_404
+import tempfile
 
+from django.db.models import Q
 from django.core.files.storage import default_storage
 from django.db import transaction
 from django.http import FileResponse, Http404, HttpResponseNotAllowed
@@ -30,11 +32,11 @@ def see_public_campagne_template(request) :
     context = { 'templates' : visible_templates }
     return render(request, "simulator/see_public_templates.html", context)
 
-def download_template(request, template_name) :
-    print("Template name : ", template_name)
+def download_template(request, template_id) :
+    print("Template pk : ", template_id)
     template = get_object_or_404(
         Template,
-        name=template_name
+        id=template_id
     )
     # Check droits d'accès
     if not template.is_public:
@@ -73,7 +75,7 @@ def _plasmids_in_zip(uploaded_zip):
 def download_plasmid(request, plasmid_id) :
     plasmid = get_object_or_404(
         Plasmid,
-        id_plasmid=plasmid_id
+        id=plasmid_id
     )
     # Check droits d'accès
     if not plasmid.is_public:
@@ -267,10 +269,10 @@ def see_collections_plasmids(request):
     return render(request, "simulator/see_collections_plasmids.html", context)
 
 
-def download_collection(request, collection_name) :
+def download_collection(request, collection_id) :
     collection = get_object_or_404(
         CollectionPlasmids,
-        name=collection_name
+        id=collection_id
     )
     # Check droits d'accès
     if not collection.is_public:
@@ -289,3 +291,274 @@ def download_collection(request, collection_name) :
         as_attachment=True,
         filename=os.path.basename(file_path)
     )
+
+def download_correspondance(request, correspondance_id) :
+    correspondance = get_object_or_404(
+        Correspondance,
+        id=correspondance_id
+    )
+    # Check droits d'accès
+    if not correspondance.is_public:
+        if not request.user.is_authenticated:
+            raise Http404("Collection not found")
+        if correspondance.proprietaire != request.user :
+            raise Http404("Collection not found")
+    
+    if not correspondance.file_csv:
+        raise Http404("Template file not found")
+    
+    return FileResponse(
+        correspondance.file_csv.open("rb"),
+        as_attachment=True,
+        filename=Path(correspondance.file_csv.name).name
+    )
+
+def download_campagne(request, campagne_id) :
+    campagne = get_object_or_404(
+        Campagne,
+        id=campagne_id
+    )
+
+    if not campagne.is_public:
+        if not request.user.is_authenticated:
+            raise Http404("Campagne not found")
+        if campagne.owner != request.user:
+            raise Http404("Campagne not found")
+
+    # fichier ZIP temporaire
+    temp_file = tempfile.SpooledTemporaryFile(
+        max_size=10 * 1024 * 1024,
+        mode="w+b"
+    )
+
+    with zipfile.ZipFile(temp_file, "w", zipfile.ZIP_DEFLATED) as zip_file:
+        template = campagne.template
+        if template.file_csv:
+            with template.file_csv.open("rb") as f:
+                zip_file.writestr(
+                    f"template/{Path(template.file_csv.name).name}",
+                    f.read()
+                )
+
+        collection = campagne.collection
+        if collection.path_zip and os.path.isfile(collection.path_zip):
+            zip_file.write(
+                collection.path_zip,
+                arcname=f"collection/{Path(collection.path_zip).name}"
+            )
+
+        info = f"""
+        Campagne : {campagne.name}
+        Owner : {campagne.owner.email}
+
+        Template : {template.name}
+        Collection : {collection.name}
+
+        Primer pair : {campagne.primer_pair}
+        Enzymes : {campagne.enzymes}
+        Default concentration : {campagne.default_concentration}
+
+        Concentration : {campagne.concentration}
+        Primer : {campagne.primer}
+        """
+
+        zip_file.writestr("campagne.txt", info)
+
+    temp_file.seek(0)
+
+    return FileResponse(
+        temp_file,
+        as_attachment=True,
+        filename=f"{campagne.name}.zip",
+        content_type="application/zip"
+    )
+
+
+
+def download_all_collections(request):
+    # public collections + private collections owned by the user
+    if request.user.is_authenticated:
+        collections = CollectionPlasmids.objects.filter(
+            Q(is_public=True) | Q(owner=request.user)
+        )
+    else:
+        collections = CollectionPlasmids.objects.filter(is_public=True)
+
+    #temporary ZIP archive
+    temp_zip = tempfile.SpooledTemporaryFile()
+    count = 0
+
+    with zipfile.ZipFile(temp_zip, "w", zipfile.ZIP_DEFLATED) as zf:
+        for c in collections:
+            file_path = c.path_zip
+            if file_path and os.path.isfile(file_path):
+                # Add each collection ZIP to the global ZIP
+                zf.write(
+                    file_path,
+                    arcname=f"{c.name}.zip"
+                )
+                count += 1
+
+    if count == 0:
+        temp_zip.close()
+        raise Http404("No downloadable collections found")
+
+    temp_zip.seek(0)
+
+    return FileResponse(
+        temp_zip,
+        as_attachment=True,
+        filename="all_collections.zip"
+    )
+
+def download_all_plasmids(request):
+    # permissions
+    if request.user.is_authenticated:
+        plasmids = Plasmid.objects.filter(
+            Q(is_public=True) | Q(owner=request.user)
+        )
+    else:
+        plasmids = Plasmid.objects.filter(is_public=True)
+
+    temp_zip = tempfile.SpooledTemporaryFile()
+    count = 0
+
+    with zipfile.ZipFile(temp_zip, "w", zipfile.ZIP_DEFLATED) as zf:
+        for plasmid in plasmids:
+            if plasmid.file_gb:
+                with plasmid.file_gb.open("rb") as gb_file:
+                    zf.writestr(
+                        os.path.basename(plasmid.file_gb.name),
+                        gb_file.read())
+                count += 1
+
+    if count == 0:
+        temp_zip.close()
+        raise Http404("No downloadable plasmids found")
+
+    temp_zip.seek(0)
+
+    return FileResponse(
+        temp_zip,
+        as_attachment=True,
+        filename="all_plasmids.zip"
+    )
+
+
+def download_all_templates(request):
+    if request.user.is_authenticated:
+        templates = Template.objects.filter(
+            Q(is_public=True) | Q(owner=request.user)
+        )
+    else:
+        templates = Template.objects.filter(is_public=True)
+
+    temp_zip = tempfile.SpooledTemporaryFile(max_size=10 * 1024 * 1024, mode="w+b")
+    count = 0
+
+    with zipfile.ZipFile(temp_zip, "w", zipfile.ZIP_DEFLATED) as zf:
+        for template in templates:
+            if template.file_csv:
+                with template.file_csv.open("rb") as file:
+                    filename = f"{template.pk}_{os.path.basename(template.file_csv.name)}"
+                    zf.writestr(filename, file.read())
+                count += 1
+
+    if count == 0:
+        temp_zip.close()
+        raise Http404("No downloadable templates found")
+
+    temp_zip.seek(0)
+
+    return FileResponse(
+        temp_zip,
+        as_attachment=True,
+        filename="all_templates.zip"
+    )
+
+
+def download_all_correspondances(request):
+    if request.user.is_authenticated:
+        correspondances = Correspondance.objects.filter(
+            Q(is_public=True) | Q(owner=request.user)
+        )
+    else:
+        correspondances = Correspondance.objects.filter(is_public=True)
+
+    temp_zip = tempfile.SpooledTemporaryFile(max_size=10 * 1024 * 1024, mode="w+b")
+    count = 0
+
+    with zipfile.ZipFile(temp_zip, "w", zipfile.ZIP_DEFLATED) as zf:
+        for correspondance in correspondances:
+            if correspondance.file_csv:
+                with correspondance.file_csv.open("rb") as file:
+                    filename = f"{correspondance.pk}_{os.path.basename(correspondance.file_csv.name)}"
+                    zf.writestr(filename, file.read())
+                count += 1
+
+    if count == 0:
+        temp_zip.close()
+        raise Http404("No downloadable correspondances found")
+
+    temp_zip.seek(0)
+
+    return FileResponse(
+        temp_zip,
+        as_attachment=True,
+        filename="all_correspondances.zip"
+    )
+
+
+
+
+
+def extraction(request) :
+    context = {}
+    # collections
+    collections = CollectionPlasmids.objects.all()
+    if request.user.is_authenticated:
+        visible_collections = [c for c in collections if (c.is_public or c.owner == request.user)]
+    else:
+        visible_collections = [c for c in collections if c.is_public]
+    
+    context['collections'] = visible_collections
+
+
+    # plasmids
+    plasmides = Plasmid.objects.all()
+    nom_plasmids = [p for p in plasmides]
+    if request.user.is_authenticated :
+        visible_plasmids = [p for p in plasmides if (p.is_public or p.owner == request.user)] # à vérifier
+    else :
+        visible_plasmids = [p for p in plasmides if p.is_public]
+
+    context['plasmids'] = visible_plasmids
+
+    # correspondances
+    correspondances = Correspondance.objects.all()
+    if request.user.is_authenticated:
+        visible_correspondances = [c for c in correspondances if (c.is_public or c.owner == request.user)]
+    else:
+        visible_correspondances = [c for c in correspondances if c.is_public]
+    
+    context['correspondances'] = visible_correspondances
+
+    # templates
+    templates = Template.objects.all()
+    if request.user.is_authenticated:
+        visible_templates = [c for c in templates if (c.is_public or c.owner == request.user)]
+    else:
+        visible_templates = [c for c in templates if c.is_public]
+    
+    context['templates'] = visible_templates
+
+    # campagnes
+    campagnes = Campagne.objects.all()
+    if request.user.is_authenticated:
+        visible_campagnes = [c for c in campagnes if (c.is_public or c.owner == request.user)]
+    else:
+        visible_campagnes = [c for c in campagnes if c.is_public]
+    
+    context['campagnes'] = visible_campagnes
+
+    return render(request, "simulator/extraction_from_db.html", context)
