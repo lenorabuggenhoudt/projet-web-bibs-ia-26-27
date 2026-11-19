@@ -184,7 +184,7 @@ def see_simulate_campagne(request) :
         # verification unicité
         if (Campagne.objects.filter(name=name).exists()
                 or Template.objects.filter(name=name).exists()
-                or Correspondance.objects.filter(name_campagne=name).exists()
+                or Correspondance.objects.filter(name=name).exists()
                 or CollectionPlasmids.objects.filter(name=name).exists()):
             return error(f"Le nom « {name} » existe déjà.")
         
@@ -199,7 +199,7 @@ def see_simulate_campagne(request) :
                 saved_files.append(template.file_csv.name)
 
                 correspondance = Correspondance.objects.create(
-                    name_campagne=name, owner=user, is_public=is_public, file_csv=file_corresp,
+                    name=name, owner=user, is_public=is_public, file_csv=file_corresp,
                 )
                 saved_files.append(correspondance.file_csv.name)
 
@@ -216,7 +216,7 @@ def see_simulate_campagne(request) :
                 collection = CollectionPlasmids.objects.create(
                     name=name,
                     is_public=is_public,
-                    proprietaire=user,
+                    owner=user,
                     path_zip=default_storage.path(zip_name),
                     list_id_plasmids_in=plasmid_ids,
                 )
@@ -259,7 +259,7 @@ def see_results(request, name_campaign):
 def see_collections_plasmids(request):
     collections = CollectionPlasmids.objects.all()
     if request.user.is_authenticated:
-        visible_collections = [c for c in collections if (c.is_public or c.proprietaire == request.user)]
+        visible_collections = [c for c in collections if (c.is_public or c.owner == request.user)]
     else:
         visible_collections = [c for c in collections if c.is_public]
     
