@@ -102,14 +102,16 @@ class Command(BaseCommand):
                         correspondance = Correspondance(
                             owner=owner,
                             is_public=True,
-                            dict_plasmids_in = mapping,
-                            name_campagne = name_campagne,
+                            name= name_campagne,
                         )
                         correspondance.file_csv.save(
                             file.name,
                             File(cor_file),
                             save=True
                         )
+                        for p in list(mapping.keys()) :
+                            plasmid = Plasmid.objects.get(id_plasmid=p)
+                            correspondance.plasmids_in.add(plasmid)
 
                     self.stdout.write(
                         self.style.SUCCESS(f"Importé : {file.name}"))
@@ -161,20 +163,24 @@ class Command(BaseCommand):
                         defaults={
                             "path_zip": Path(zip_path),
                             "is_public": True,
-                            "proprietaire": owner,
-                            "list_id_plasmids_in": list_id_plasmids_in,
+                            "owner": owner,
                         },
                     )
+                    for p in list_id_plasmids_in :
+                        plasmid = Plasmid.objects.get(id_plasmid=p)
+                        collection.plasmids_in.add(plasmid)
                 else : 
                     collection, created = CollectionPlasmids.objects.update_or_create(
                         name=collection_name,
                         defaults={
                             "path_zip": Path(zip_path),
                             "is_public": False,
-                            "proprietaire": owner,
-                            "list_id_plasmids_in": list_id_plasmids_in,
+                            "owner": owner,
                         },
                     )
+                    for p in list_id_plasmids_in :
+                        plasmid = Plasmid.objects.get(id_plasmid=p)
+                        collection.plasmids_in.add(plasmid)
         
             self.stdout.write(
                 self.style.SUCCESS(f"Importée : {folder.name}")
@@ -336,7 +342,7 @@ class Command(BaseCommand):
             # Récuperation instances
             template = Template.objects.filter(name=nom_template).first()
             collection = CollectionPlasmids.objects.filter(name=collections).first()
-            correspondance = Correspondance.objects.filter(name_campagne=nom_campagne).first()
+            correspondance = Correspondance.objects.filter(name=nom_campagne).first()
 
             # selon les options
             if concentration_exist :
@@ -412,7 +418,7 @@ class Command(BaseCommand):
         # ---
         current_dir = "../data_web/"
         # folder all
-        import_plamids(Path(current_dir + "all"))
+        #import_plamids(Path(current_dir + "all"))
 
         # folders p*
         for f in ["pMISC", "pMYTK", "pYS", "pYTK" ] : # all the folders containing plasmids, are collections
@@ -420,7 +426,7 @@ class Command(BaseCommand):
 
         # folders assembly*, pour les campagnes
         for f in ["Simple_assembly", "Typed_assembly"] :
-            import_campaign(Path(current_dir + f))
+           import_campaign(Path(current_dir + f))
         
 
 
