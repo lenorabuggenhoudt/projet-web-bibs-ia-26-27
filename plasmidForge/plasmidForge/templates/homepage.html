@@ -7,6 +7,9 @@
     Préparez et contrôlez vos campagnes d'assemblage MoClo et Golden Gate : trouvez les plasmides d'entrée, calculez les dilutions et simulez les campages.
   </p>
 
+  <div class="perso-actions">
+        <a class="perso-btn ghost" href="{% url 'accessible-data' %}">Extraction</a>
+      </div>
   <div class="perso-grid">
     <div class="perso-panel">
       <h2>Simulator</h2>
@@ -26,7 +29,6 @@
       <div class="perso-actions">
         <a class="perso-btn ghost" href="{% url 'designer-home' %}">Ouvrir</a>
       </div>
-    </div>
   </div>
 
   {% if not user.is_authenticated %}
