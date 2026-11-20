@@ -1,41 +1,60 @@
-<h1>Résultats de la campagne : {{ campagne.name }}</h1>
+{% extends "base.html" %}
 
-{% if anonyme %}
-  <p><em>Vous n'êtes pas connecté : cette campagne n'est pas enregistrée.
-  Téléchargez les résultats maintenant, ils ne seront plus disponibles après avoir quitté cette page.</em></p>
-{% endif %}
+{% block title %}Résultats — PlasmidForge{% endblock %}
 
-<h2>Paramètres</h2>
-<ul>
-    {% if not anonyme %}
-    <li>Propriétaire : {{ campagne.owner }}</li>
-    <li>Publique : {{ campagne.is_public|yesno:"oui,non" }}</li>
+{% block content %}
+  <a class="retour" href="{% url 'simulator-home' %}">&larr; Retour</a>
+
+  <p class="label-haut">Campagne</p>
+  <h1 class="perso-title">{{ campagne.name }}</h1>
+
+  {% if anonyme %}
+  <div class="perso-empty">
+    Vous n'êtes pas connecté : cette campagne n'est pas enregistrée. Téléchargez les
+    résultats maintenant, ils ne seront plus disponibles après avoir quitté cette page.
+  </div>
+  {% endif %}
+
+  <div class="perso-grid">
+    <div class="perso-panel">
+      <h2>Paramètres</h2>
+      <dl class="perso-dl">
+        {% if not anonyme %}
+        <dt>Propriétaire</dt><dd>{{ campagne.owner }}</dd>
+        <dt>Publique</dt><dd>{{ campagne.is_public|yesno:"oui,non" }}</dd>
+        {% endif %}
+        <dt>Amorces PCR</dt><dd>{{ campagne.primer_pair|default:"—" }}</dd>
+        <dt>Enzymes</dt><dd>{{ campagne.enzymes|default:"—" }}</dd>
+        <dt>Concentration</dt><dd>{{ campagne.default_concentration }}</dd>
+      </dl>
+    </div>
+
+    <div class="perso-panel">
+      <h2>Fichiers</h2>
+      <dl class="perso-dl">
+        {% if anonyme %}
+        <dt>Template</dt><dd>{{ fichiers_anonyme.template }}</dd>
+        <dt>Archive de séquences</dt><dd>{{ fichiers_anonyme.archive }} — {{ fichiers_anonyme.nb_plasmides }} plasmides</dd>
+        <dt>Correspondance</dt><dd>{{ fichiers_anonyme.correspondance }}</dd>
+        {% else %}
+        <dt>Template</dt><dd>{{ campagne.template.name }}</dd>
+        <dt>Collection</dt><dd>{{ campagne.collection.name }} — {{ campagne.collection.plasmids_in.count }} plasmides</dd>
+        <dt>Correspondance</dt><dd>{{ campagne.correspondance.name }}</dd>
+        {% endif %}
+      </dl>
+    </div>
+  </div>
+
+  <div class="perso-actions">
+    {% if anonyme %}
+      <a class="perso-btn" href="{{ download_url }}" download="{{ download_name }}">Télécharger les résultats</a>
+    {% elif resultats %}
+      <a class="perso-btn" href="{{ resultats.file_res.url }}" download>Télécharger les résultats</a>
     {% endif %}
-    <li>Amorces PCR : {{ campagne.primer_pair|default:"—" }}</li>
-    <li>Enzymes : {{ campagne.enzymes|default:"—" }}</li>
-    <li>Concentration : {{ campagne.default_concentration}}</li>
-</ul>
+    <a class="perso-btn ghost" href="{% url 'simulate-campagne' %}">Nouvelle simulation</a>
+  </div>
 
-<h2>Fichiers</h2>
-<ul>
-{% if anonyme %}
-    <li>Template : {{ fichiers_anonyme.template }}</li>
-    <li>Archive de séquences : {{ fichiers_anonyme.archive }} ({{ fichiers_anonyme.nb_plasmides }} plasmides)</li>
-    <li>Fichier de correspondance : {{ fichiers_anonyme.correspondance }}</li>
-{% else %}
-    <li>Template : {{ campagne.template.name }} ({{ campagne.template.file_csv.name }})</li>
-    <li>Collection de plasmides : {{ campagne.collection.name }}
-        ({{ campagne.collection.list_id_plasmids_in|length }} plasmides)</li>
-    <li>Fichier de correspondance : {{ campagne.correspondance.file_csv.name }}</li>
-{% endif %}
-</ul>
-
-{% if anonyme %}
-  <a href="{{ download_url }}" download="{{ download_name }}">Télécharger les résultats</a>
-{% elif resultats %}
-  <a href="{{ resultats.file_res.url }}" download>Télécharger les résultats</a>
-{% else %}
-  <p>Pas encore de résultats pour cette campagne.</p>
-{% endif %}
-
-<a href="{% url 'simulate-campagne' %}">Nouvelle simulation</a>
+  {% if not anonyme and not resultats %}
+  <div class="perso-empty">Pas encore de résultats pour cette campagne.</div>
+  {% endif %}
+{% endblock %}
