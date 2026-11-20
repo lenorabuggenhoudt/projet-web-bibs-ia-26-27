@@ -56,19 +56,20 @@ class Command(BaseCommand):
     def generate_collections(self, owner, base_dir):
         """Generate 1000 random public collections based on the provided sources"""
         
-        ids_by_name = {}
+        plasmids_by_name = {}
         for src in self.COLLECTION_SOURCES:
             collection_name = src.stem  #remove the .zip extension to get the collection name
-
-            collection_ids = (
+            # get the collection from the database, prefetching the related plasmids to prepare the many-to-many relationship
+            collection_src = (
                 CollectionPlasmids.objects.filter(name=collection_name)
-                .values_list("list_id_plasmids_in", flat=True)
+                .prefetch_related("plasmids_in")
                 .first()
             )
 
-            ids_by_name[collection_name] = list(collection_ids)
+            plasmids_by_name[collection_name] = (list(collection_src.plasmids_in.all()))
 
         collections_list = []
+        plasmids_to_assign = {}
         for i in range(1000):
             name = f"Collection_{i + 1}" 
             src_path = random.choice(self.COLLECTION_SOURCES)
@@ -77,19 +78,23 @@ class Command(BaseCommand):
             src_abs = (base_dir / src_path).resolve() # absolute path to the source file
 
             self.duplicate_file(src_abs, base_dir / dest_path)
-            ids_plasmid_collection_src = ids_by_name[src_path.stem]
+            plasmids_to_assign[name] = plasmids_by_name[src_path.stem]
 
             collections_list.append(
                 CollectionPlasmids(
                     name=name,
                     is_public=True,
-                    proprietaire=owner,
+                    owner=owner,
                     path_zip=dest_path,
-                    list_id_plasmids_in=ids_plasmid_collection_src,
                 )
             )
 
         CollectionPlasmids.objects.bulk_create(collections_list, ignore_conflicts=True)
+        
+        # Now that the collections are created, we need to assign the plasmids to them for the many-to-many relationship.
+        # We do this in a separate loop to avoid issues with bulk_create and many-to-many relationships.
+        for collect in CollectionPlasmids.objects.filter(name__in=plasmids_to_assign.keys()):
+                    collect.plasmids_in.set(plasmids_to_assign[collect.name])
         return len(collections_list)
 
     def generate_templates(self, owner, base_dir):
@@ -117,3 +122,4 @@ class Command(BaseCommand):
 
         Template.objects.bulk_create(templates_list, ignore_conflicts=True)
         return len(templates_list)
+    
