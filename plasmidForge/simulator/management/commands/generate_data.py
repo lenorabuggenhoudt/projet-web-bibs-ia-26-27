@@ -35,9 +35,10 @@ class Command(BaseCommand):
         # get the base directory from settings, or use the current working directory as a fallback
         # this is useful for running the command from any location of the project, not just the root directory plasmidForge
         base_dir = Path(getattr(settings, "BASE_DIR", Path.cwd()))
+        media_root = Path(getattr(settings, "MEDIA_ROOT", base_dir / "media"))
         
         nb_collections = self.generate_collections(owner, base_dir)
-        nb_templates = self.generate_templates(owner, base_dir)
+        nb_templates = self.generate_templates(owner, base_dir, media_root)
 
         self.stdout.write(
             self.style.SUCCESS(f"Generated {nb_collections} collections and {nb_templates} templates.")
@@ -93,11 +94,25 @@ class Command(BaseCommand):
         
         # Now that the collections are created, we need to assign the plasmids to them for the many-to-many relationship.
         # We do this in a separate loop to avoid issues with bulk_create and many-to-many relationships.
+        # for collect in CollectionPlasmids.objects.filter(name__in=plasmids_to_assign.keys()):
+        #             collect.plasmids_in.set(plasmids_to_assign[collect.name])
+        through_model = CollectionPlasmids.plasmids_in.through
+        through_items = []
         for collect in CollectionPlasmids.objects.filter(name__in=plasmids_to_assign.keys()):
-                    collect.plasmids_in.set(plasmids_to_assign[collect.name])
-        return len(collections_list)
+            for plasmid in plasmids_to_assign[collect.name]:
+                through_items.append(
+                    through_model(
+                        collectionplasmids_id=collect.id,
+                        plasmid_id=plasmid.id,
+                    )
+                )
 
-    def generate_templates(self, owner, base_dir):
+        if through_items:
+            through_model.objects.bulk_create(through_items, ignore_conflicts=True, batch_size=1000)
+
+        return len(collections_list)
+    
+    def generate_templates(self, owner, base_dir,media_root):
         """Generate 300 random public templates based on the provided sources"""
         templates_list = []
         idx = 1
@@ -107,16 +122,18 @@ class Command(BaseCommand):
             for _ in range(count):
                 name = f"Template_{template_type}_{idx}"
                 idx += 1
-                dest_path = str(src_path.parent / f"{name}.xlsx")
 
-                self.duplicate_file(src_abs, base_dir / dest_path)
+                relative_media_path = f"campagnes/templates/{name}.xlsx"
+                dest_abs = media_root / relative_media_path
+                
+                self.duplicate_file(src_abs, dest_abs)
 
                 templates_list.append(
                     Template(
                         name=name,
                         owner=owner,
                         is_public=True,
-                        file_csv=dest_path,
+                        file_csv=relative_media_path,
                     )
                 )
 
