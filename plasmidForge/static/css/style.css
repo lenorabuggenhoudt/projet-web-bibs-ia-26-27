@@ -198,3 +198,37 @@ h2 { font-size: 18px; font-weight: 500; margin: 36px 0 12px; }
 
 .perso-banner { display: block; width: 100%; height: auto; margin-bottom: 12px; }
 .perso-footer p { margin: 0; }
+
+/* Barre de recherche et tri */
+
+.barre-recherche { margin-bottom: 20px; }
+.barre-recherche input[type="search"] {
+    width: 320px;
+    max-width: 100%;
+    background: var(--perso-surface);
+    border: 1px solid var(--perso-rule);
+    border-radius: 2px;
+    padding: 8px 10px;
+    font-family: var(--perso-mono);
+    font-size: 13px;
+    color: var(--perso-text);
+}
+.barre-recherche input[type="search"]:focus {
+    outline: 2px solid var(--perso-amber);
+    outline-offset: 1px;
+    border-color: var(--perso-ink);
+}
+
+.filtres { margin-top: 12px; }
+.filtres summary {
+    cursor: pointer;
+    font-size: 12px;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--perso-text-2);
+}
+.filtres summary:hover { color: var(--perso-ink); }
+.filtres .perso-form { margin-top: 14px; }
+
+.perso-table th a { border: none; color: var(--perso-text-3); }
+.perso-table th a:hover { color: var(--perso-ink); }
