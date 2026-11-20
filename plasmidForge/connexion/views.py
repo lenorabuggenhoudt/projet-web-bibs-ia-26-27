@@ -47,7 +47,7 @@ def logout(request) :
 @login_required
 def profil(request):
     context = {
-        "nb_collections": CollectionPlasmids.objects.filter(proprietaire=request.user).count(),
+        "nb_collections": CollectionPlasmids.objects.filter(owner=request.user).count(),
         "nb_correspondances": Correspondance.objects.filter(owner=request.user).count(),
         "nb_templates": Template.objects.filter(owner=request.user).count(),
         "nb_campagnes": Campagne.objects.filter(owner=request.user).count(),

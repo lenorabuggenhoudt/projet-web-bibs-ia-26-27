@@ -26,7 +26,8 @@ urlpatterns = [
     path('', views.homepage, name='homepage'),
     path("simulator/", include("simulator.urls")),
     path("designer/", include("designer.urls")),
-    path("connexion/", include("connexion.urls"))
+    path("connexion/", include("connexion.urls")),
+    path("extraction/", include("simulator.urls"))
 ]
 
 # permet de telecharger les fichiers !
