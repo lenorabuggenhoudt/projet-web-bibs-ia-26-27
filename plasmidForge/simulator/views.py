@@ -219,10 +219,13 @@ def see_simulate_campagne(request) :
                     name=name,
                     is_public=is_public,
                     owner=user,
-                    path_zip=default_storage.path(zip_name),
-                    list_id_plasmids_in=plasmid_ids,
+                    path_zip=default_storage.path(zip_name)
+                    #list_id_plasmids_in=plasmid_ids,
                 )
-
+                for p in plasmid_ids :
+                    plasmid = Plasmid.objects.get(id_plasmid=p)
+                    collection.plasmids_in.add(plasmid)
+                    
                 campagne = Campagne.objects.create(
                     name=name,
                     template=template,
