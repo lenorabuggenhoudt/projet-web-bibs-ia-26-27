@@ -1,0 +1,36 @@
+{% extends "base.html" %}
+
+{% block title %}Simulator - PlasmidForge{% endblock %}
+
+{% block content %}
+  <p class="label-haut">Module</p>
+  <h1 class="perso-title">Simulator</h1>
+  <p class="intro-page">
+    Televersez vos collections de plasmids
+  </p>
+
+  {% if not user.is_authenticated %}
+
+  <div class="perso-panel">
+    <p style="margin:0 0 4px">Vous n'êtes pas connecté.</p>
+    <p class="intro-page">
+      Connectez-vous pour televerser vos collections
+    </p>
+
+    <div class="perso-actions">
+      <a class="perso-btn" href="{% url 'connexion-login' %}">Se connecter</a>
+      <a class="perso-btn ghost" href="{% url 'connexion-createaccount' %}">Créer un compte</a>
+    </div>
+  </div>
+ 
+{% else %}
+
+  
+      <p class="intro-page">
+        Telerverser une collection de plasmids pour l'utiliser dans de futures campagnes
+      </p>
+
+    </div>
+{% endif %}
+    
+{% endblock %}

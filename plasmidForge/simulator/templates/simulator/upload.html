@@ -14,7 +14,7 @@
   <div class="perso-panel">
     <p style="margin:0 0 4px">Vous n'êtes pas connecté.</p>
     <p class="intro-page">
-      La consultation reste libre. Connectez-vous pour conserver vos collections, vos correspondances et l'historique de vos campagnes.
+      Connectez-vous pour televerser vos collections, vos correspondances et vos templates.
     </p>
 
     <div class="perso-actions">
@@ -22,64 +22,20 @@
       <a class="perso-btn ghost" href="{% url 'connexion-createaccount' %}">Créer un compte</a>
     </div>
   </div>
-  {% endif %}
+ 
+{% else %}
 
   <div class="perso-grid">
     <div class="perso-panel">
-      <h2>Simuler une campagne</h2>
+      <h2>Collection</h2>
       <p class="intro-page">
-        Déposez un template rempli et lancez la simulation.
+        Telerverser une collection de plasmids pour l'utiliser dans de futures campagnes
       </p>
 
       <div class="perso-actions">
-        <a class="perso-btn" href="{% url 'simulate-campagne' %}">Lancer</a>
+        <a class="perso-btn" href="{% url 'televersement-collection' %}">Lancer</a>
       </div>
     </div>
-
-    <div class="perso-panel">
-      <h2>Templates de campagne</h2>
-      <p class="intro-page">
-        Parcourez les templates publics et téléchargez celui à remplir.
-      </p>
-
-      <div class="perso-actions">
-        <a class="perso-btn ghost" href="{% url 'simulator-find-templates' %}">Parcourir</a>
-      </div>
-    </div>
-
-    <div class="perso-panel">
-      <h2>Collections de plasmides</h2>
-      <p class="intro-page">
-        Les collections publiques de séquences, et les vôtres.
-      </p>
-
-      <div class="perso-actions">
-        <a class="perso-btn ghost" href="{% url 'plasmid-collections' %}">Parcourir</a>
-      </div>
-    </div>
+{% endif %}
     
-    <!-- Added by L -->
-    <div class="perso-panel">
-      <h2>Correspondances</h2>
-      <p class="intro-page">
-        Les correspondances publiques, et les vôtres.
-      </p>
-
-      <div class="perso-actions">
-        <a class="perso-btn ghost" href="{% url 'see-correspondance' %}">Parcourir</a>
-      </div>
-    </div>
-    <!-- - -->
-
-    <div class="perso-panel">
-      <h2>Rechercher un plasmide</h2>
-      <p class="intro-page">
-        Par identifiant, nom, type, motif de séquence ou site de fixation.
-      </p>
-
-      <div class="perso-actions">
-        <a class="perso-btn ghost" href="{% url 'simulator-find-plasmid' %}">Rechercher</a>
-      </div>
-    </div>
-  </div>
 {% endblock %}

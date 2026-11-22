@@ -578,3 +578,11 @@ def extraction(request) :
     context['campagnes'] = visible_campagnes
 
     return render(request, "simulator/extraction_from_db.html", context)
+
+
+def televersement(request) :
+    return render(request, "simulator/upload.html", {})
+
+
+def televersement_collection(request) :
+    return render(request, "simulator/upload_collection.html", {})

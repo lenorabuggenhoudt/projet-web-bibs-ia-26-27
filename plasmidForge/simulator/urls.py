@@ -20,6 +20,9 @@ urlpatterns = [
 
 
     path("extraction", views.extraction, name="accessible-data"),
+    path("televersement", views.televersement, name="televersement"),
+    path("televersement-collection", views.televersement_collection, name="televersement-collection"),
+
     path("download/all-collections/", views.download_all_collections,name="download_all_collections"),
     path("download/all-plasmids/", views.download_all_plasmids,name="download_all_plasmids"),
     path("download/all-templates/", views.download_all_templates,name="download_all_templates"),
