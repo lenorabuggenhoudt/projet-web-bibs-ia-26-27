@@ -95,6 +95,19 @@ def download_plasmid(request, plasmid_id) :
     )
 
 
+def see_correspondances(request) :
+    context = {}
+    correspondances = Correspondance.objects.all()
+    if request.user.is_authenticated:
+        visible_correspondances = [c for c in correspondances if (c.is_public or c.owner == request.user)]
+    else:
+        visible_correspondances = [c for c in correspondances if c.is_public]
+    
+    context['correspondances'] = visible_correspondances
+    print(visible_correspondances)
+    return render(request, "simulator/see_correspondances.html", context)
+
+
 SIMULATE_PAGE = "simulator/see_simulate_campagne.html"
 
 
