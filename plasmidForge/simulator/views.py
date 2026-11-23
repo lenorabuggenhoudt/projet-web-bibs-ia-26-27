@@ -17,6 +17,7 @@ from django.shortcuts import render, redirect, get_object_or_404
 
 from .models import Campagne, CollectionPlasmids, Correspondance, Primers, Resultats, Template, DEFAULT_MASS_CONCENTRATION
 from .utils import is_genbank_member, run_simulation, run_simulation_anonyme
+from .recherche import RecherchePlasmidForm
 
 
 
@@ -54,14 +55,29 @@ def download_template(request, template_id) :
         filename=Path(template.file_csv.name).name
     )
 
-def see_plasmid(request) :
-    plasmides = Plasmid.objects.all()
-    nom_plasmids = [p for p in plasmides]
-    if request.user.is_authenticated :
-        visible_plasmids = [p for p in plasmides if (p.is_public or p.owner == request.user)] # à vérifier
-    else :
-        visible_plasmids = [p for p in plasmides if p.is_public]
-    context = { 'plasmids' : visible_plasmids }
+def see_plasmid(request):
+    # Un plasmide est visible s'il est public, ou s'il appartient à l'utilisatrice connectée
+    visibles = Q(is_public=True)
+    if request.user.is_authenticated:
+        visibles |= Q(owner=request.user)
+    plasmides = Plasmid.objects.filter(visibles)
+
+    form = RecherchePlasmidForm(request.GET or None)
+
+    if form.is_bound and not form.is_valid():
+        plasmides = plasmides.none()
+    elif form.is_valid():
+        critere = form.cleaned_data
+        if critere["q"]:
+            plasmides = plasmides.filter(id_plasmid__icontains=critere["q"])
+        if critere["motif"]:
+            plasmides = plasmides.filter(sequence__icontains=critere["motif"])
+        if critere["lg_min"] is not None:
+            plasmides = plasmides.filter(length__gte=critere["lg_min"])
+        if critere["lg_max"] is not None:
+            plasmides = plasmides.filter(length__lte=critere["lg_max"])
+
+    context = { "form" : form, "plasmids" : plasmides }
     return render(request, "simulator/see_plasmids.html", context)
 
 # Petite fonction pour déziper les zip de plasmides
