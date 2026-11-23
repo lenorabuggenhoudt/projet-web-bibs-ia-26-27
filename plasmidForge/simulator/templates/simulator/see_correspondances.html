@@ -1,0 +1,49 @@
+{% extends "base.html" %}
+
+{% block title %}Correspondances - PlasmidForge{% endblock %}
+
+{% block content %}
+  <a class="retour" href="./">&larr; Retour</a>
+  <p class="label-haut">Catalogue</p>
+  <h1 class="perso-title">Correspondances</h1>
+  <p class="intro-page">
+    Une correspondance est un fichier faisant le lien entre un plasmid et le nom utilisé dans une campagne, réutilisable d'une campagne à l'autre. Téléchargez-le pour le fournir au simulateur.
+  </p>
+
+  <h2>{% if user.is_authenticated %}Correspondances accessibles{% else %}Correspondances publiques{% endif %}</h2>
+  
+  <table class="perso-table">
+    <thead>
+      <tr>
+        <th>Nom</th>
+        <th>Visibilité</th>
+        <th class="num">Correspondances</th>
+        <th></th>
+      </tr>
+    </thead>
+    <tbody>
+
+      {% for corr in correspondances %}
+      <tr>
+        <td class="mono">{{ corr.name }}</td>
+        <td>
+
+          {% if corr.is_public %}
+            <span class="perso-badge">publique</span>
+          {% else %}
+            <span class="perso-badge prive">privée</span>
+          {% endif %}
+
+        </td>
+        <td><a href="download/correspondance/{{ corr.id }}">Télécharger</a></td>
+      </tr>
+      {% empty %}
+      <tr>
+        <td colspan="5">Aucune correspondance disponible.</td>
+      </tr>
+      {% endfor %}
+
+    </tbody>
+  </table>
+
+{% endblock %}
