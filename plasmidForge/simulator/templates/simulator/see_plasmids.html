@@ -9,32 +9,37 @@
   <h1 class="perso-title">Plasmides</h1>
 
   <form class="barre-recherche" method="get">
-    <input type="search" name="q" placeholder="pYTK045" aria-label="Rechercher par identifiant">
+    <input type="search" name="q" value="{{ form.q.value|default:'' }}"
+           placeholder="pYTK045" aria-label="Rechercher par identifiant">
     <button type="submit" class="perso-btn">Rechercher</button>
 
-    <details class="filtres">
+    <details class="filtres" {% if form.motif.value or form.lg_min.value or form.lg_max.value %}open{% endif %}>
       <summary>Filtres supplémentaires</summary>
       <div class="perso-form">
 
-        <div class="perso-field">
-          <label for="motif">Motif de séquence</label>
-          <input type="text" id="motif" name="motif" placeholder="ATGC">
-          <p class="perso-help">Au moins 3 résidus, uniquement A, C, G, T ou U.</p>
-        </div>
+        {% if form.non_field_errors %}
+        <ul class="perso-errors">
+          {% for erreur in form.non_field_errors %}<li>{{ erreur }}</li>{% endfor %}
+        </ul>
+        {% endif %}
 
         <div class="perso-field">
-          <label for="organisme">Organisme</label>
-          <input type="text" id="organisme" name="organisme">
+          <label for="motif">Motif de séquence</label>
+          <input type="text" id="motif" name="motif" value="{{ form.motif.value|default:'' }}" placeholder="ATGC">
+          <p class="perso-help">Au moins 3 résidus, uniquement A, C, G, T ou U.</p>
+          {{ form.motif.errors }}
         </div>
 
         <div class="perso-field">
           <label for="lg_min">Longueur minimale (pb)</label>
-          <input type="number" id="lg_min" name="lg_min" min="0">
+          <input type="number" id="lg_min" name="lg_min" min="0" value="{{ form.lg_min.value|default:'' }}">
+          {{ form.lg_min.errors }}
         </div>
 
         <div class="perso-field">
           <label for="lg_max">Longueur maximale (pb)</label>
-          <input type="number" id="lg_max" name="lg_max" min="0">
+          <input type="number" id="lg_max" name="lg_max" min="0" value="{{ form.lg_max.value|default:'' }}">
+          {{ form.lg_max.errors }}
         </div>
 
         <div class="perso-actions">
@@ -46,23 +51,21 @@
     </details>
   </form>
 
-  <p class="intro-page">{{ plasmids|length }} plasmides en base.</p>
+  <p class="intro-page">{{ plasmids|length }} plasmide{{ plasmids|length|pluralize }} trouvé{{ plasmids|length|pluralize }}.</p>
 
   {% if plasmids %}
   <table class="perso-table">
     <thead>
       <tr>
-        <th><a href="?tri=id&amp;sens=asc">Identifiant</a></th>
-        <th><a href="?tri=organisme&amp;sens=asc">Organisme</a></th>
+        <th>Identifiant</th>
         <th>Visibilité</th>
-        <th class="num"><a href="?tri=longueur&amp;sens=asc">Longueur</a></th>
+        <th class="num">Longueur</th>
       </tr>
     </thead>
     <tbody>
       {% for plasmid in plasmids %}
       <tr>
         <td class="mono">{{ plasmid.id_plasmid }}</td>
-        <td>{{ plasmid.organism|default:"—" }}</td>
         <td>
           {% if plasmid.is_public %}
             <span class="perso-badge">publique</span>
@@ -76,7 +79,7 @@
     </tbody>
   </table>
   {% else %}
-  <div class="perso-empty">Aucun plasmide en base.</div>
+  <div class="perso-empty">Aucun plasmide ne correspond aux critères.</div>
   {% endif %}
 
 {% endblock %}

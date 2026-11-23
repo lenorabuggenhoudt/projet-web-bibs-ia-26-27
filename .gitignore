@@ -1,7 +1,7 @@
 __pycache__/
 *.py[cod]
 .venv*/
-db.sqlite3
+plasmidForge/db.sqlite3
 media/
 *.log
 staticfiles/
@@ -11,3 +11,5 @@ plasmids/*
 plasmidForge/plasmids/*
 plasmidForge/campagnes/*
 plasmidForge/collections/*
+plasmidForge/connexion/migrations/*
+plasmidForge/simulator/migrations/*
