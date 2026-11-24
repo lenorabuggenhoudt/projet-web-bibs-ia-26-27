@@ -7,13 +7,14 @@ from .models import CollectionPlasmids, Template, Plasmid
 from django.http import FileResponse, Http404
 from django.shortcuts import get_object_or_404
 import tempfile
-
+from Bio import SeqIO
 from django.db.models import Q
 from django.core.files.storage import default_storage
 from django.db import transaction
 from django.http import FileResponse, Http404, HttpResponseNotAllowed
 from django.shortcuts import render, redirect, get_object_or_404
-
+import io
+from django.core.files.base import ContentFile
 
 from .models import Campagne, CollectionPlasmids, Correspondance, Primers, Resultats, Template, DEFAULT_MASS_CONCENTRATION
 from .utils import is_genbank_member, run_simulation, run_simulation_anonyme
@@ -666,15 +667,6 @@ def upload_collection(request) :
         try:
             with transaction.atomic(): # permet l'annulation si erreur
 
-                # save the plasmids :
-                #for (name_p, file_p) in plasmids.values() :
-                    #if Plasmid.objects.filter(id_plasmid=plasmid_id).exists():
-                        #if is_public and 
-                        #continue
-
-
-
-
                 # path_zip est un FilePathField (juste un chemin) : on écrit le zip nous-mêmes
                 zip_name = default_storage.save(f"plasmids/collections/{name}.zip", file_collection)
                 saved_files.append(zip_name)
@@ -688,32 +680,36 @@ def upload_collection(request) :
 
                 # On add the palsmids of the collection in the DB. 
                 # If the collection is public and some plasmids were private we change their visibility to publi
-
-                for file in file_collection_unzipped.glob("*.gb"):
                 
-                    plasmid_id = file.stem
-                    # Check if plasmid already exists in the database
-                    if Plasmid.objects.filter(id_plasmid=plasmid_id).exists():
-                        self.stdout.write(f"Déjà importé : {file.name}")
-                        continue
-    
-                    record = SeqIO.read(file, "genbank")
-    
-                    with open(file, "rb") as gb_file:
-                        plasmid, created = Plasmid.objects.update_or_create(
-                            id_plasmid=plasmid_id,
-                            defaults={
-                                "owner": owner,
-                                "is_public": True,
-                                "sequence": str(record.seq),
-                                "length": len(record.seq),
-                                "accession": record.annotations.get("accessions", [""])[0],
-                                "organism": record.annotations.get("organism", ""),
-                                "file_gb": File(gb_file, name=file.stem),
-                            }
+                for id_p, file_content in plasmids.items():
+
+                    # Check whether the plasmid already exists
+                    plasmid = Plasmid.objects.filter(id_plasmid=id_p).first()
+
+                    if plasmid:
+                        # If the collection is public, make the existing plasmid public
+                        if is_public and not plasmid.is_public:
+                            plasmid.is_public = True
+                            plasmid.save(update_fields=["is_public"])
+
+                    else:
+                        record = SeqIO.read(io.StringIO(file_content.decode("utf-8")), "genbank")
+
+                        plasmid = Plasmid(
+                            id_plasmid=id_p,
+                            is_public=is_public,
+                            sequence=str(record.seq),
+                            length=len(record.seq),
                         )
-                    
-                    self.stdout.write(self.style.SUCCESS(f"Importé : {file.name}"))
+
+                        plasmid.file_gb.save(
+                            f"{id_p}.gb",
+                            ContentFile(file_content),
+                            save=True
+                        )
+
+                    # associe plasmid et collection
+                    collection.plasmids_in.add(plasmid)
                 
                 for p in plasmid_ids :
                     plasmid = Plasmid.objects.get(id_plasmid=p)
