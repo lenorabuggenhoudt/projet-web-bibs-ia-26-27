@@ -59,8 +59,8 @@ def see_plasmid(request):
     # Un plasmide est visible s'il est public, ou s'il appartient à l'utilisatrice connectée
     visibles = Q(is_public=True)
     if request.user.is_authenticated:
-        visibles |= Q(owner=request.user)
-    plasmides = Plasmid.objects.filter(visibles)
+        visibles |= Q(collectionplasmids__owner=request.user)  # all the palsmids in a collection owned by the user
+    plasmides = Plasmid.objects.filter(visibles).distinct()
 
     form = RecherchePlasmidForm(request.GET or None)
 
@@ -96,13 +96,13 @@ def download_plasmid(request, plasmid_id) :
     # Check droits d'accès
     if not plasmid.is_public:
         if not request.user.is_authenticated:
-            raise Http404("Collection not found")
-        if plasmid.owner != request.user :
-            raise Http404("Collection not found")
+            raise Http404("Plasmid not found")
+        if plasmid.collectionplasmids__owner != request.user :
+            raise Http404("Plasmid not found")
 
 
     if not plasmid.file_gb:
-            raise Http404("Template file not found")
+            raise Http404("Plasmid file not found")
     
     return FileResponse(
         plasmid.file_gb.open("rb"),
@@ -447,7 +447,7 @@ def download_all_plasmids(request):
     # permissions
     if request.user.is_authenticated:
         plasmids = Plasmid.objects.filter(
-            Q(is_public=True) | Q(owner=request.user)
+            Q(is_public=True) | Q(collectionplasmids__owner=request.user)
         )
     else:
         plasmids = Plasmid.objects.filter(is_public=True)
@@ -560,7 +560,7 @@ def extraction(request) :
     plasmides = Plasmid.objects.all()
     nom_plasmids = [p for p in plasmides]
     if request.user.is_authenticated :
-        visible_plasmids = [p for p in plasmides if (p.is_public or p.owner == request.user)] # à vérifier
+        visible_plasmids = [p for p in plasmides if (p.is_public or p.collectionplasmids__owner == request.user)] # à vérifier
     else :
         visible_plasmids = [p for p in plasmides if p.is_public]
 
