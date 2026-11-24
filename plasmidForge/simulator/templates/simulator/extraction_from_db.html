@@ -62,7 +62,6 @@
       {% for p in plasmids %}
       <tr>
         <td class="mono">{{ p.id_plasmid }}</td>
-        <td>{{ p.owner.first_name }} {{ p.owner.last_name }}</td>
         <td>{% if p.is_public %}<span class="perso-badge">public</span>{% else %}<span class="perso-badge prive">privé</span>{% endif %}</td>
         <td>{{ p.organism|default:"—" }}</td>
         <td class="num">{{ p.length }} pb</td>

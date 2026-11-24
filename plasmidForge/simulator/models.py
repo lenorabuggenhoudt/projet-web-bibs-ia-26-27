@@ -6,18 +6,16 @@ from django.db.models import Q
 DEFAULT_MASS_CONCENTRATION = 200
 
 class Plasmid(models.Model):
-    owner = models.ForeignKey(User, on_delete=models.CASCADE, null=False)
+    #owner = models.ForeignKey(User, on_delete=models.CASCADE, null=False)
     is_public = models.BooleanField(default=False)
     id_plasmid = models.CharField(max_length=10)
     sequence = models.TextField()
     length = models.PositiveIntegerField()
-    accession = models.CharField(max_length=100, blank=True)
-    organism = models.CharField(max_length=150, blank=True)
     file_gb = models.FileField(upload_to="plasmids/genbank/", unique=True, blank=False, null=False)
 
     class Meta: # decrit les relations d'uniqueness
         constraints = [
-            models.UniqueConstraint(fields=['id_plasmid', 'owner'], name="plasmid_owner_unique"),
+            models.UniqueConstraint(fields=['id_plasmid'], name="plasmid_unique"),
         ]
 
     def __str__(self) :

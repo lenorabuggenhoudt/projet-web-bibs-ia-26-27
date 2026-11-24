@@ -7,10 +7,53 @@
   <a class="retour" href="./">&larr; Retour</a>
   <p class="label-haut">Recherche</p>
   <h1 class="perso-title">Plasmides</h1>
-  <p class="intro-page">{{ plasmids|length }} séquences en base.</p>
+
+  <form class="barre-recherche" method="get">
+    <input type="search" name="q" value="{{ form.q.value|default:'' }}"
+           placeholder="pYTK045" aria-label="Rechercher par identifiant">
+    <button type="submit" class="perso-btn">Rechercher</button>
+
+    <details class="filtres" {% if form.motif.value or form.lg_min.value or form.lg_max.value %}open{% endif %}>
+      <summary>Filtres supplémentaires</summary>
+      <div class="perso-form">
+
+        {% if form.non_field_errors %}
+        <ul class="perso-errors">
+          {% for erreur in form.non_field_errors %}<li>{{ erreur }}</li>{% endfor %}
+        </ul>
+        {% endif %}
+
+        <div class="perso-field">
+          <label for="motif">Motif de séquence</label>
+          <input type="text" id="motif" name="motif" value="{{ form.motif.value|default:'' }}" placeholder="ATGC">
+          <p class="perso-help">Au moins 3 résidus, uniquement A, C, G, T ou U.</p>
+          {{ form.motif.errors }}
+        </div>
+
+        <div class="perso-field">
+          <label for="lg_min">Longueur minimale (pb)</label>
+          <input type="number" id="lg_min" name="lg_min" min="0" value="{{ form.lg_min.value|default:'' }}">
+          {{ form.lg_min.errors }}
+        </div>
+
+        <div class="perso-field">
+          <label for="lg_max">Longueur maximale (pb)</label>
+          <input type="number" id="lg_max" name="lg_max" min="0" value="{{ form.lg_max.value|default:'' }}">
+          {{ form.lg_max.errors }}
+        </div>
+
+        <div class="perso-actions">
+          <button type="submit" class="perso-btn">Appliquer</button>
+          <a class="perso-btn ghost" href="{% url 'simulator-find-plasmid' %}">Réinitialiser</a>
+        </div>
+
+      </div>
+    </details>
+  </form>
+
+  <p class="intro-page">{{ plasmids|length }} plasmide{{ plasmids|length|pluralize }} trouvé{{ plasmids|length|pluralize }}.</p>
 
   {% if plasmids %}
-
   <table class="perso-table">
     <thead>
       <tr>
@@ -24,13 +67,11 @@
       <tr>
         <td class="mono">{{ plasmid.id_plasmid }}</td>
         <td>
-
           {% if plasmid.is_public %}
             <span class="perso-badge">publique</span>
           {% else %}
             <span class="perso-badge prive">privée</span>
           {% endif %}
-
         </td>
         <td class="num">{{ plasmid.length }} pb</td>
       </tr>
@@ -38,9 +79,7 @@
     </tbody>
   </table>
   {% else %}
-
-  <p>Aucun plasmide en base. Lancez <code>python manage.py load_data</code>.</p>
-
+  <div class="perso-empty">Aucun plasmide ne correspond aux critères.</div>
   {% endif %}
 
 {% endblock %}
