@@ -163,7 +163,6 @@ def see_simulate_campagne(request) :
         if not plasmid_ids:
             return error("Aucun fichier .gb trouvé dans l'archive.")
 
-
         # Si Pas connecté : on simule, on renvoie le zip, et on n'enregistre RIEN
         if not request.user.is_authenticated:
             try:
@@ -586,3 +585,125 @@ def televersement(request) :
 
 def televersement_collection(request) :
     return render(request, "simulator/upload_collection.html", {})
+
+
+
+
+UPLOAD_COLLECTION_PAGE = "simulator/upload_collection.html"
+
+
+def upload_collection(request) :
+
+    #ptit raccourcis pour les erreurs
+    def error(msg):
+        return render(request, UPLOAD_COLLECTION_PAGE, {"error": msg})
+
+    if request.method == "GET":
+        return render(request, UPLOAD_COLLECTION_PAGE, {})
+    if request.method != "POST":
+        return HttpResponseNotAllowed(["GET", "POST"])
+
+    if request.method == "POST": # toujours vrai
+        # On récupère les infos (lecture formulaire )
+        name = (request.POST.get("name_collection") or "").strip()
+        file_collection = request.FILES.get("collection_file")
+
+        # vérification 
+        if not name: 
+            return error("Le nom de la campagne est obligatoire.")
+        if len(name) > 20:
+            return error("Le nom de la campagne doit faire 20 caractères maximum.") # pour que ce soit corda avec la bd
+        if not (file_collection):
+            return error("La collection (format .zip) est obligatoire") 
+    
+        is_public = request.POST.get("is_public") == "on"
+
+        # Vérif du zip : utile dans les deux cas -> AVANT le test de connexion
+        try:
+            plasmid_ids = _plasmids_in_zip(file_collection)
+        except zipfile.BadZipFile:
+            return error("L'archive de séquences n'est pas un fichier .zip valide.")
+        if not plasmid_ids:
+            return error("Aucun fichier .gb trouvé dans l'archive.")
+
+        with zipfile.ZipFile(file_collection) as f:
+            plasmids = {
+                Path(n).stem: f.read(n)
+                for n in f.namelist()
+                if is_genbank_member(n)
+            }
+
+        # Connecté : on enregistre tout
+        user = request.user
+
+        # verification unicité
+        if is_public :
+            if (CollectionPlasmids.objects.filter(name=name).exists()):
+                            return error(f"Le nom « {name} » existe déjà comme collection publique.")
+        else :
+            if (CollectionPlasmids.objects.filter(name=name, owner=user).exists()):
+                return error(f"Le nom « {name} » existe déjà dans vos collections.")
+        
+        saved_files = []  # fichiers écrits sur le disque, à supprimer si ça plante
+
+        # On enregistre tout !
+        try:
+            with transaction.atomic(): # permet l'annulation si erreur
+
+                # save the plasmids :
+                #for (name_p, file_p) in plasmids.values() :
+                    #if Plasmid.objects.filter(id_plasmid=plasmid_id).exists():
+                        #if is_public and 
+                        #continue
+
+
+
+
+                # path_zip est un FilePathField (juste un chemin) : on écrit le zip nous-mêmes
+                zip_name = default_storage.save(f"plasmids/collections/{name}.zip", file_collection)
+                saved_files.append(zip_name)
+                collection = CollectionPlasmids.objects.create(
+                    name=name,
+                    is_public=is_public,
+                    owner=user,
+                    path_zip=default_storage.path(zip_name)
+                    #list_id_plasmids_in=plasmid_ids,
+                )
+
+                # On add the palsmids of the collection in the DB. 
+                # If the collection is public and some plasmids were private we change their visibility to publi
+
+                for file in file_collection_unzipped.glob("*.gb"):
+                
+                    plasmid_id = file.stem
+                    # Check if plasmid already exists in the database
+                    if Plasmid.objects.filter(id_plasmid=plasmid_id).exists():
+                        self.stdout.write(f"Déjà importé : {file.name}")
+                        continue
+    
+                    record = SeqIO.read(file, "genbank")
+    
+                    with open(file, "rb") as gb_file:
+                        plasmid, created = Plasmid.objects.update_or_create(
+                            id_plasmid=plasmid_id,
+                            defaults={
+                                "owner": owner,
+                                "is_public": True,
+                                "sequence": str(record.seq),
+                                "length": len(record.seq),
+                                "accession": record.annotations.get("accessions", [""])[0],
+                                "organism": record.annotations.get("organism", ""),
+                                "file_gb": File(gb_file, name=file.stem),
+                            }
+                        )
+                    
+                    self.stdout.write(self.style.SUCCESS(f"Importé : {file.name}"))
+                
+                for p in plasmid_ids :
+                    plasmid = Plasmid.objects.get(id_plasmid=p)
+                    collection.plasmids_in.add(plasmid)
+
+        except Exception as e:
+            return error(f"Erreur pendant le televersement : {e}")
+
+        return render(request, "simulator/upload_collection.html", {"televersement" : name})
