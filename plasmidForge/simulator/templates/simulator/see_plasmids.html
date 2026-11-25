@@ -51,9 +51,9 @@
     </details>
   </form>
 
-  <p class="intro-page">{{ plasmids|length }} plasmide{{ plasmids|length|pluralize }} trouvé{{ plasmids|length|pluralize }}.</p>
+  <p class="intro-page">{{ total }} plasmides trouvés.</p>
 
-  {% if plasmids %}
+  {% if page.object_list %}
   <table class="perso-table">
         <thead>
       <tr>
@@ -75,7 +75,7 @@
       </tr>
     </thead>
     <tbody>
-      {% for plasmid in plasmids %}
+      {% for plasmid in page.object_list %}
       <tr>
         <td class="mono">{{ plasmid.id_plasmid }}</td>
         <td>
@@ -90,6 +90,21 @@
       {% endfor %}
     </tbody>
   </table>
+
+  {% if page.paginator.num_pages > 1 %}
+
+  <nav class="pagination">
+    {% if page.has_previous %}
+      <a href="?page={{ page.previous_page_number }}&amp;tri={{ tri }}&amp;sens={{ sens }}&amp;{{ criteres_url }}">&larr; Précédent</a>
+    {% endif %}
+    <span class="perso-meta">page {{ page.number }} sur {{ page.paginator.num_pages }}</span>
+    {% if page.has_next %}
+      <a href="?page={{ page.next_page_number }}&amp;tri={{ tri }}&amp;sens={{ sens }}&amp;{{ criteres_url }}">Suivant &rarr;</a>
+    {% endif %}
+  </nav>
+  
+  {% endif %}
+
   {% else %}
   <div class="perso-empty">Aucun plasmide ne correspond aux critères.</div>
   {% endif %}

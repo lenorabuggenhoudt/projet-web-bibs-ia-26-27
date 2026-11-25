@@ -20,6 +20,7 @@ from django.core.files import File
 from .models import Campagne, CollectionPlasmids, Correspondance, Primers, Resultats, Template, DEFAULT_MASS_CONCENTRATION
 from .utils import is_genbank_member, run_simulation, run_simulation_anonyme
 from .recherche import RecherchePlasmidForm
+from django.core.paginator import Paginator
 
 
 
@@ -63,6 +64,7 @@ TRIS_PLASMID = {
     "longueur": "length",
     "visibilite": "is_public",
 }
+PLASMIDS_PAR_PAGE = 50
 
 def see_plasmid(request):
     # Un plasmide est visible s'il est public, ou s'il appartient à l'utilisatrice connectée
@@ -97,14 +99,19 @@ def see_plasmid(request):
         plasmides = plasmides.order_by(champ)
         sens_inverse = "desc"
 
-    # Pour que les liens de tri conservent les critères de recherche
+    pages = Paginator(plasmides, PLASMIDS_PAR_PAGE)
+    page = pages.get_page(request.GET.get("page"))
+
+    # Pour que les liens de tri et de pagination conservent les critères de recherche
     criteres_url = request.GET.copy()
     criteres_url.pop("tri", None)
     criteres_url.pop("sens", None)
+    criteres_url.pop("page", None)
 
     context = {
         "form" : form,
-        "plasmids" : plasmides,
+        "page" : page,
+        "total" : pages.count,
         "tri" : tri,
         "sens" : sens,
         "sens_inverse" : sens_inverse,
