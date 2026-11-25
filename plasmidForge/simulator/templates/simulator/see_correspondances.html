@@ -42,8 +42,10 @@
         <td colspan="5">Aucune correspondance disponible.</td>
       </tr>
       {% endfor %}
-
     </tbody>
   </table>
+  <div class="perso-actions">
+    <a class="perso-btn ghost" href="{% url 'download_all_correspondances' %}">Tout télécharger</a>
+  </div>
 
 {% endblock %}

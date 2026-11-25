@@ -149,6 +149,43 @@ def download_plasmid(request, plasmid_id) :
         filename=Path(plasmid.file_gb.name).name
     )
 
+def download_selection_plasmids(request):
+    if request.method != "POST":
+        return HttpResponseNotAllowed(["POST"])
+
+    # obliger pour qu'on télécharge bien ceux aux quelles on a acces
+    if request.user.is_authenticated:
+        visibles = Q(is_public=True) | Q(collectionplasmids__owner=request.user)
+    else:
+        visibles = Q(is_public=True)
+
+    ids = request.POST.getlist("plasmides")
+    plasmids = Plasmid.objects.filter(visibles, id__in=ids).distinct()
+
+    temp_zip = tempfile.SpooledTemporaryFile()
+    count = 0
+
+    with zipfile.ZipFile(temp_zip, "w", zipfile.ZIP_DEFLATED) as zf:
+        for plasmid in plasmids:
+            if plasmid.file_gb:
+                with plasmid.file_gb.open("rb") as gb_file:
+                    zf.writestr(
+                        f"{plasmid.id_plasmid}.gb",
+                        gb_file.read())
+                count += 1
+
+    if count == 0:
+        temp_zip.close()
+        raise Http404("Aucun plasmide selectionne n'est telechargeable")
+
+    temp_zip.seek(0)
+
+    return FileResponse(
+        temp_zip,
+        as_attachment=True,
+        filename="selection_plasmids.zip"
+    )
+
 
 def see_correspondances(request) :
     context = {}

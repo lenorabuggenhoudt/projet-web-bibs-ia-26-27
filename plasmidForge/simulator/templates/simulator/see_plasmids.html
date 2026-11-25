@@ -49,47 +49,60 @@
 
       </div>
     </details>
+
+    <div class="perso-actions">
+      <button type="submit" class="perso-btn" form="selection">Télécharger la sélection</button>
+      <a class="perso-btn ghost" href="{% url 'download_all_plasmids' %}">Télécharger toute la base</a>
+    </div>
   </form>
 
   <p class="intro-page">{{ total }} plasmides trouvés.</p>
 
   {% if page.object_list %}
-  <table class="perso-table">
-        <thead>
-      <tr>
-        <th>
-          <a href="?tri=id&amp;sens={% if tri == 'id' %}{{ sens_inverse }}{% else %}asc{% endif %}&amp;{{ criteres_url }}">
-            Identifiant{% if tri == 'id' %} {% if sens == 'desc' %}&darr;{% else %}&uarr;{% endif %}{% endif %}
-          </a>
-        </th>
-        <th>
-          <a href="?tri=visibilite&amp;sens={% if tri == 'visibilite' %}{{ sens_inverse }}{% else %}asc{% endif %}&amp;{{ criteres_url }}">
-            Visibilité{% if tri == 'visibilite' %} {% if sens == 'desc' %}&darr;{% else %}&uarr;{% endif %}{% endif %}
-          </a>
-        </th>
-        <th class="num">
-          <a href="?tri=longueur&amp;sens={% if tri == 'longueur' %}{{ sens_inverse }}{% else %}asc{% endif %}&amp;{{ criteres_url }}">
-            Longueur{% if tri == 'longueur' %} {% if sens == 'desc' %}&darr;{% else %}&uarr;{% endif %}{% endif %}
-          </a>
-        </th>
-      </tr>
-    </thead>
-    <tbody>
-      {% for plasmid in page.object_list %}
-      <tr>
-        <td class="mono">{{ plasmid.id_plasmid }}</td>
-        <td>
-          {% if plasmid.is_public %}
-            <span class="perso-badge">publique</span>
-          {% else %}
-            <span class="perso-badge prive">privée</span>
-          {% endif %}
-        </td>
-        <td class="num">{{ plasmid.length }} pb</td>
-      </tr>
-      {% endfor %}
-    </tbody>
-  </table>
+    <form id="selection" method="post" action="{% url 'download_selection_plasmids' %}">
+    {% csrf_token %}
+
+    <table class="perso-table">
+          <thead>
+        <tr>
+          <th class="coche"></th>
+          <th>
+            <a href="?tri=id&amp;sens={% if tri == 'id' %}{{ sens_inverse }}{% else %}asc{% endif %}&amp;{{ criteres_url }}">
+              Identifiant{% if tri == 'id' %} {% if sens == 'desc' %}&darr;{% else %}&uarr;{% endif %}{% endif %}
+            </a>
+          </th>
+          <th>
+            <a href="?tri=visibilite&amp;sens={% if tri == 'visibilite' %}{{ sens_inverse }}{% else %}asc{% endif %}&amp;{{ criteres_url }}">
+              Visibilité{% if tri == 'visibilite' %} {% if sens == 'desc' %}&darr;{% else %}&uarr;{% endif %}{% endif %}
+            </a>
+          </th>
+          <th class="num">
+            <a href="?tri=longueur&amp;sens={% if tri == 'longueur' %}{{ sens_inverse }}{% else %}asc{% endif %}&amp;{{ criteres_url }}">
+              Longueur{% if tri == 'longueur' %} {% if sens == 'desc' %}&darr;{% else %}&uarr;{% endif %}{% endif %}
+            </a>
+          </th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for plasmid in page.object_list %}
+        <tr>
+          <td class="coche">
+            <input type="checkbox" name="plasmides" value="{{ plasmid.id }}" aria-label="Sélectionner {{ plasmid.id_plasmid }}">
+          </td>
+          <td class="mono">{{ plasmid.id_plasmid }}</td>
+          <td>
+            {% if plasmid.is_public %}
+              <span class="perso-badge">publique</span>
+            {% else %}
+              <span class="perso-badge prive">privée</span>
+            {% endif %}
+          </td>
+          <td class="num">{{ plasmid.length }} pb</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </form>
 
   {% if page.paginator.num_pages > 1 %}
 
