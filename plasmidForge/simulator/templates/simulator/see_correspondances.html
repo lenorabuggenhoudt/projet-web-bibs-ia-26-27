@@ -36,6 +36,18 @@
 
         </td>
         <td><a href="download/correspondance/{{ corr.id }}">Télécharger</a></td>
+        <!-- Bouton de suppression  actif selon les permissions -->
+        {% comment %} {% if request.user.is_authenticated and request.user.is_superuser and corr.is_public or not corr.is_public and corr.owner == request.user %} {% endcomment %}
+        {% if request.user.is_authenticated and request.user.is_superuser and corr.is_public %}
+            <td>
+            <form method="post" action="{% url 'delete_correspondance' corr.id %}">
+              {% csrf_token %}
+              <button type="submit" onclick="return confirm('Supprimer la correspondance « {{ corr.name }} » ? Action Irreversible ! ');">
+                Supprimer
+              </button>
+            </form>
+        {% endif %}
+      </td>
       </tr>
       {% empty %}
       <tr>

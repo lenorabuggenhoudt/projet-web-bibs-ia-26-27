@@ -2,6 +2,7 @@ from django.urls import path
 
 
 from . import views
+from . import delete_views
 
 urlpatterns = [
     path("", views.home, name="simulator-home"),
@@ -30,5 +31,9 @@ urlpatterns = [
     path("download/all-plasmids/", views.download_all_plasmids,name="download_all_plasmids"),
     path("download/all-templates/", views.download_all_templates,name="download_all_templates"),
     path("download/all-correspondances/", views.download_all_correspondances,name="download_all_correspondances"),
-    path("download/selection-plasmids/", views.download_selection_plasmids,name="download_selection_plasmids")
+    path("download/selection-plasmids/", views.download_selection_plasmids,name="download_selection_plasmids"),
+    
+    path("templates/<int:template_id>/delete/", delete_views.delete_template, name="delete_template"),
+    path("collection/<int:collection_id>/delete/", delete_views.delete_collection, name="delete_collection"),
+    path("correspondance/<int:correspondance_id>/delete/", delete_views.delete_correspondance, name="delete_correspondance"),
 ]
