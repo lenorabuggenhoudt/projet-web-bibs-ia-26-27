@@ -8,30 +8,49 @@ from django.http import FileResponse, Http404
 from django.shortcuts import get_object_or_404
 import tempfile
 from Bio import SeqIO
-from django.db.models import Q
+from django.db.models import Q, Count
 from django.core.files.storage import default_storage
 from django.db import transaction
 from django.http import FileResponse, Http404, HttpResponseNotAllowed
 from django.shortcuts import render, redirect, get_object_or_404
 import io
+import csv
 from django.core.files.base import ContentFile
 from django.core.files import File
 from .models import Campagne, CollectionPlasmids, Correspondance, Primers, Resultats, Template, DEFAULT_MASS_CONCENTRATION
 from .utils import is_genbank_member, run_simulation, run_simulation_anonyme
 from .recherche import RecherchePlasmidForm
+from django.core.paginator import Paginator
 
+ELEMENTS_PAR_PAGE = 50
 
+TRIS_PLASMID = {
+    "id": "id_plasmid",
+    "longueur": "length",
+    "visibilite": "is_public",
+}
 
 def home(request):
     return render(request, "simulator/home_simulator.html", {})
 
 def see_public_campagne_template(request) :
-    templates = Template.objects.all()
+    visibles = Q(is_public=True)
     if request.user.is_authenticated :
-        visible_templates = [t for t in templates if (t.is_public or t.owner == request.user)] # à vérifier
-    else :
-        visible_templates = [t for t in templates if t.is_public]
-    context = { 'templates' : visible_templates }
+        visibles |= Q(owner=request.user)
+
+    templates = Template.objects.filter(visibles)
+
+    # select_related va chercher le proprietaire dans la meme requete
+    templates = templates.select_related("owner")
+    templates = templates.order_by("name")
+
+    pages = Paginator(templates, ELEMENTS_PAR_PAGE)
+    page = pages.get_page(request.GET.get("page"))
+
+    context = {
+        "page" : page,
+        "total" : pages.count,
+    }
     return render(request, "simulator/see_public_templates.html", context)
 
 def download_template(request, template_id) :
@@ -78,7 +97,35 @@ def see_plasmid(request):
         if critere["lg_max"] is not None:
             plasmides = plasmides.filter(length__lte=critere["lg_max"])
 
-    context = { "form" : form, "plasmids" : plasmides }
+    tri = request.GET.get("tri", "id")
+    sens = request.GET.get("sens", "asc")
+    champ = TRIS_PLASMID.get(tri, "id_plasmid")
+
+    if sens == "desc":
+        plasmides = plasmides.order_by("-" + champ)
+        sens_inverse = "asc"
+    else:
+        plasmides = plasmides.order_by(champ)
+        sens_inverse = "desc"
+
+    pages = Paginator(plasmides, ELEMENTS_PAR_PAGE)
+    page = pages.get_page(request.GET.get("page"))
+
+    # Pour que les liens de tri et de pagination conservent les critères de recherche
+    criteres_url = request.GET.copy()
+    criteres_url.pop("tri", None)
+    criteres_url.pop("sens", None)
+    criteres_url.pop("page", None)
+
+    context = {
+        "form" : form,
+        "page" : page,
+        "total" : pages.count,
+        "tri" : tri,
+        "sens" : sens,
+        "sens_inverse" : sens_inverse,
+        "criteres_url" : criteres_url.urlencode(),
+    }
     return render(request, "simulator/see_plasmids.html", context)
 
 # Petite fonction pour déziper les zip de plasmides
@@ -111,17 +158,61 @@ def download_plasmid(request, plasmid_id) :
         filename=Path(plasmid.file_gb.name).name
     )
 
+def download_selection_plasmids(request):
+    if request.method != "POST":
+        return HttpResponseNotAllowed(["POST"])
+
+    # obliger pour qu'on télécharge bien ceux aux quelles on a acces
+    if request.user.is_authenticated:
+        visibles = Q(is_public=True) | Q(collectionplasmids__owner=request.user)
+    else:
+        visibles = Q(is_public=True)
+
+    ids = request.POST.getlist("plasmides")
+    plasmids = Plasmid.objects.filter(visibles, id__in=ids).distinct()
+
+    temp_zip = tempfile.SpooledTemporaryFile()
+    count = 0
+
+    with zipfile.ZipFile(temp_zip, "w", zipfile.ZIP_DEFLATED) as zf:
+        for plasmid in plasmids:
+            if plasmid.file_gb:
+                with plasmid.file_gb.open("rb") as gb_file:
+                    zf.writestr(
+                        f"{plasmid.id_plasmid}.gb",
+                        gb_file.read())
+                count += 1
+
+    if count == 0:
+        temp_zip.close()
+        raise Http404("Aucun plasmide selectionne n'est telechargeable")
+
+    temp_zip.seek(0)
+
+    return FileResponse(
+        temp_zip,
+        as_attachment=True,
+        filename="selection_plasmids.zip"
+    )
+
 
 def see_correspondances(request) :
-    context = {}
-    correspondances = Correspondance.objects.all()
+    visibles = Q(is_public=True)
     if request.user.is_authenticated:
-        visible_correspondances = [c for c in correspondances if (c.is_public or c.owner == request.user)]
-    else:
-        visible_correspondances = [c for c in correspondances if c.is_public]
-    
-    context['correspondances'] = visible_correspondances
-    print(visible_correspondances)
+        visibles |= Q(owner=request.user)
+
+    correspondances = Correspondance.objects.filter(visibles)
+    correspondances = correspondances.select_related("owner")
+    correspondances = correspondances.annotate(nb_plasmides=Count("plasmids_in"))
+    correspondances = correspondances.order_by("name")
+
+    pages = Paginator(correspondances, ELEMENTS_PAR_PAGE)
+    page = pages.get_page(request.GET.get("page"))
+
+    context = {
+        "page" : page,
+        "total" : pages.count,
+    }
     return render(request, "simulator/see_correspondances.html", context)
 
 
@@ -291,13 +382,24 @@ def see_results(request, name_campaign):
 
 
 def see_collections_plasmids(request):
-    collections = CollectionPlasmids.objects.all()
+    visibles = Q(is_public=True)
     if request.user.is_authenticated:
-        visible_collections = [c for c in collections if (c.is_public or c.owner == request.user)]
-    else:
-        visible_collections = [c for c in collections if c.is_public]
-    
-    context = {'collections': visible_collections}
+        visibles |= Q(owner=request.user)
+
+    collections = CollectionPlasmids.objects.filter(visibles)
+    collections = collections.select_related("owner")
+
+    # annotate compte les plasmides en une requete au lieu d'une par ligne affichee
+    collections = collections.annotate(nb_plasmides=Count("plasmids_in"))
+    collections = collections.order_by("name")
+
+    pages = Paginator(collections, ELEMENTS_PAR_PAGE)
+    page = pages.get_page(request.GET.get("page"))
+
+    context = {
+        "page" : page,
+        "total" : pages.count,
+    }
     return render(request, "simulator/see_collections_plasmids.html", context)
 
 
@@ -752,10 +854,10 @@ def upload_template(request) :
         if len(name) > 20:
             return error("Le nom du template doit faire 20 caractères maximum.") # pour que ce soit corda avec la bd
         if not file_template:
-            return error("Le template (format .csv ou .xlsx) est obligatoire.")
+            return error("Le template (format .xlsx) est obligatoire.")
 
         # Vérification format
-        allowed_extensions = [".csv", ".xlsx"]
+        allowed_extensions = [".xlsx"]
         file_extension = os.path.splitext(file_template.name)[1].lower()
 
         if file_extension not in allowed_extensions:
@@ -793,16 +895,17 @@ def upload_template(request) :
         return render(request, "simulator/upload_template.html", {"televersement" : name})
 
 # ---- extract plasmids used in correspondance file
-
-def extract_dict_mapping_file(file) :
+def extract_dict_mapping_file(f):
+    """
+    f : fichier (InMemoryUploadedFile).
+    Return {id_plasmid: name}
+    """
+    reader = csv.DictReader(io.StringIO(f.read().decode("utf-8")), delimiter=";")
     mapping = {}
-    with open(file) as f:
-        next(f)  # skip header line
-        for line in f:
-            line = line.strip()
-            if not line:
-                continue
-            pid, name = line.split(";", 1)
+    for row in reader:
+        pid = (row["pID"] or "").strip()
+        name = (row["Name"] or "").strip()
+        if pid:
             mapping[pid] = name
     return mapping
 
@@ -861,10 +964,14 @@ def upload_correspondance(request) :
             with transaction.atomic(): # permet l'annulation si erreur
 
                 mapping = extract_dict_mapping_file(file_correspondance)
-                
+                for p in list(mapping.keys()) :
+                    try:
+                        plasmid = Plasmid.objects.get(id_plasmid=p)
+                    except Plasmid.DoesNotExist:
+                        raise ValueError(f"Plasmid {p} introuvable en base")
                 correspondance = Correspondance(
                     owner=user,
-                    is_public=True,
+                    is_public=is_public,
                     name= name,
                 )
                 correspondance.file_csv.save(

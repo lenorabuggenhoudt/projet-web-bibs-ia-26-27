@@ -31,5 +31,6 @@ urlpatterns = [
     path("download/all-collections/", views.download_all_collections,name="download_all_collections"),
     path("download/all-plasmids/", views.download_all_plasmids,name="download_all_plasmids"),
     path("download/all-templates/", views.download_all_templates,name="download_all_templates"),
-    path("download/all-correspondances/", views.download_all_correspondances,name="download_all_correspondances")
+    path("download/all-correspondances/", views.download_all_correspondances,name="download_all_correspondances"),
+    path("download/selection-plasmids/", views.download_selection_plasmids,name="download_selection_plasmids")
 ]

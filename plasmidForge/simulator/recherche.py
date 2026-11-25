@@ -6,7 +6,6 @@ from django import forms
 class RecherchePlasmidForm(forms.Form):
     q = forms.CharField(required=False, label="Identifiant")
     motif = forms.CharField(required=False, label="Motif de séquence")
-    organisme = forms.CharField(required=False, label="Organisme")
     lg_min = forms.IntegerField(required=False, min_value=0, label="Longueur minimale (pb)")
     lg_max = forms.IntegerField(required=False, min_value=0, label="Longueur maximale (pb)")
 
