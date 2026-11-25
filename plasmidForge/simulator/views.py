@@ -14,8 +14,9 @@ from django.db import transaction
 from django.http import FileResponse, Http404, HttpResponseNotAllowed
 from django.shortcuts import render, redirect, get_object_or_404
 import io
+import csv
 from django.core.files.base import ContentFile
-
+from django.core.files import File
 from .models import Campagne, CollectionPlasmids, Correspondance, Primers, Resultats, Template, DEFAULT_MASS_CONCENTRATION
 from .utils import is_genbank_member, run_simulation, run_simulation_anonyme
 from .recherche import RecherchePlasmidForm
@@ -606,6 +607,9 @@ def televersement_collection(request) :
 def televersement_template(request) :
     return render(request, "simulator/upload_template.html", {})
 
+def televersement_correspondance(request) :
+    return render(request, "simulator/upload_correspondance.html", {})
+
 
 UPLOAD_COLLECTION_PAGE = "simulator/upload_collection.html"
 
@@ -749,10 +753,10 @@ def upload_template(request) :
         if len(name) > 20:
             return error("Le nom du template doit faire 20 caractères maximum.") # pour que ce soit corda avec la bd
         if not file_template:
-            return error("Le template (format .csv ou .xlsx) est obligatoire.")
+            return error("Le template (format .xlsx) est obligatoire.")
 
         # Vérification format
-        allowed_extensions = [".csv", ".xlsx"]
+        allowed_extensions = [".xlsx"]
         file_extension = os.path.splitext(file_template.name)[1].lower()
 
         if file_extension not in allowed_extensions:
@@ -788,3 +792,97 @@ def upload_template(request) :
             return error(f"Erreur pendant le televersement : {e}")
 
         return render(request, "simulator/upload_template.html", {"televersement" : name})
+
+# ---- extract plasmids used in correspondance file
+def extract_dict_mapping_file(f):
+    """
+    f : fichier (InMemoryUploadedFile).
+    Return {id_plasmid: name}
+    """
+    reader = csv.DictReader(io.StringIO(f.read().decode("utf-8")), delimiter=";")
+    mapping = {}
+    for row in reader:
+        pid = (row["pID"] or "").strip()
+        name = (row["Name"] or "").strip()
+        if pid:
+            mapping[pid] = name
+    return mapping
+
+# -----
+
+
+UPLOAD_CORRESPONDANCE_PAGE = "simulator/upload_correspondance.html"
+
+def upload_correspondance(request) :
+
+    #ptit raccourcis pour les erreurs
+    def error(msg):
+        return render(request, UPLOAD_CORRESPONDANCE_PAGE, {"error": msg})
+
+    if request.method == "GET":
+        return render(request, UPLOAD_CORRESPONDANCE_PAGE, {})
+    if request.method != "POST":
+        return HttpResponseNotAllowed(["GET", "POST"])
+
+    if request.method == "POST": # toujours vrai
+        # On récupère les infos (lecture formulaire )
+        name = (request.POST.get("name_correspondance") or "").strip()
+        file_correspondance = request.FILES.get("correspondance_file")
+
+        # vérification 
+        if not name: 
+            return error("Le nom de la correspondance est obligatoire.")
+        if len(name) > 20:
+            return error("Le nom de la correspondance doit faire 20 caractères maximum.") # pour que ce soit corda avec la bd
+        if not file_correspondance:
+            return error("Le fichier de correspondance (format .csv ou .xlsx) est obligatoire.")
+
+        # Vérification format
+        allowed_extensions = [".csv"]
+        file_extension = os.path.splitext(file_correspondance.name)[1].lower()
+
+        if file_extension not in allowed_extensions:
+            return error("Le fichier de correspondance doit être au format .csv ou .xlsx.")
+        
+        is_public = request.POST.get("is_public") == "on"
+
+        # Connecté : on enregistre tout
+        user = request.user
+
+        # verification unicité
+        if is_public :
+            if (Correspondance.objects.filter(name=name).exists()):
+                return error(f"Le nom « {name} » existe déjà comme une correspondance public.")
+        else :
+            if (Correspondance.objects.filter(name=name, owner=user).exists()):
+                return error(f"Le nom « {name} » existe déjà dans vos correspondances.")
+        
+
+        # On enregistre tout !
+        try:
+            with transaction.atomic(): # permet l'annulation si erreur
+
+                mapping = extract_dict_mapping_file(file_correspondance)
+                for p in list(mapping.keys()) :
+                    try:
+                        plasmid = Plasmid.objects.get(id_plasmid=p)
+                    except Plasmid.DoesNotExist:
+                        raise ValueError(f"Plasmid {p} introuvable en base")
+                correspondance = Correspondance(
+                    owner=user,
+                    is_public=is_public,
+                    name= name,
+                )
+                correspondance.file_csv.save(
+                    file_correspondance.name,
+                    file_correspondance,
+                    save=True
+                )
+                for p in list(mapping.keys()) :
+                    plasmid = Plasmid.objects.get(id_plasmid=p)
+                    correspondance.plasmids_in.add(plasmid)
+
+        except Exception as e:
+            return error(f"Erreur pendant le televersement : {e}")
+
+        return render(request, "simulator/upload_correspondance.html", {"televersement" : name})
