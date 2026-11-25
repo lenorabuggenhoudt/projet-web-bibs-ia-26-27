@@ -29,7 +29,7 @@ class Command(BaseCommand):
         
         # ----
 
-        def import_plamids(folder) :
+        def import_plamids(folder, visu=False) :
             """ 
             Import all the plasmids (files genbank) from the folder given in parameter. 
             Add them to the Plasmids model
@@ -51,12 +51,9 @@ class Command(BaseCommand):
                     plasmid, created = Plasmid.objects.update_or_create(
                         id_plasmid=plasmid_id,
                         defaults={
-                            "owner": owner,
-                            "is_public": True,
+                            "is_public": visu,
                             "sequence": str(record.seq),
                             "length": len(record.seq),
-                            "accession": record.annotations.get("accessions", [""])[0],
-                            "organism": record.annotations.get("organism", ""),
                             "file_gb": File(gb_file, name=file.stem),
                         }
                     )
@@ -137,8 +134,9 @@ class Command(BaseCommand):
             if CollectionPlasmids.objects.filter(name=collection_name).exists():
                 self.stdout.write(f"Déjà importée : {folder.name}")
                 return
+            visu = ((collection_name=="pYS") or (collection_name=="pYTK"))
             if not zipped :
-                list_id_plasmids_in = import_plamids(Path("../data_web/" + folder.name))
+                list_id_plasmids_in = import_plamids(Path("../data_web/" + folder.name), visu)
                 shutil.make_archive(  format='zip', root_dir="../data_web/" + folder.name, base_name="../plasmidForge/collections/" + folder.name)
                 # Create collection
                 zip_path = "../plasmidForge/collections/" + folder.name +".zip"
