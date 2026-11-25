@@ -57,6 +57,13 @@ def download_template(request, template_id) :
         filename=Path(template.file_csv.name).name
     )
 
+
+TRIS_PLASMID = {
+    "id": "id_plasmid",
+    "longueur": "length",
+    "visibilite": "is_public",
+}
+
 def see_plasmid(request):
     # Un plasmide est visible s'il est public, ou s'il appartient à l'utilisatrice connectée
     visibles = Q(is_public=True)
@@ -79,7 +86,30 @@ def see_plasmid(request):
         if critere["lg_max"] is not None:
             plasmides = plasmides.filter(length__lte=critere["lg_max"])
 
-    context = { "form" : form, "plasmids" : plasmides }
+    tri = request.GET.get("tri", "id")
+    sens = request.GET.get("sens", "asc")
+    champ = TRIS_PLASMID.get(tri, "id_plasmid")
+
+    if sens == "desc":
+        plasmides = plasmides.order_by("-" + champ)
+        sens_inverse = "asc"
+    else:
+        plasmides = plasmides.order_by(champ)
+        sens_inverse = "desc"
+
+    # Pour que les liens de tri conservent les critères de recherche
+    criteres_url = request.GET.copy()
+    criteres_url.pop("tri", None)
+    criteres_url.pop("sens", None)
+
+    context = {
+        "form" : form,
+        "plasmids" : plasmides,
+        "tri" : tri,
+        "sens" : sens,
+        "sens_inverse" : sens_inverse,
+        "criteres_url" : criteres_url.urlencode(),
+    }
     return render(request, "simulator/see_plasmids.html", context)
 
 # Petite fonction pour déziper les zip de plasmides

@@ -55,11 +55,23 @@
 
   {% if plasmids %}
   <table class="perso-table">
-    <thead>
+        <thead>
       <tr>
-        <th>Identifiant</th>
-        <th>Visibilité</th>
-        <th class="num">Longueur</th>
+        <th>
+          <a href="?tri=id&amp;sens={% if tri == 'id' %}{{ sens_inverse }}{% else %}asc{% endif %}&amp;{{ criteres_url }}">
+            Identifiant{% if tri == 'id' %} {% if sens == 'desc' %}&darr;{% else %}&uarr;{% endif %}{% endif %}
+          </a>
+        </th>
+        <th>
+          <a href="?tri=visibilite&amp;sens={% if tri == 'visibilite' %}{{ sens_inverse }}{% else %}asc{% endif %}&amp;{{ criteres_url }}">
+            Visibilité{% if tri == 'visibilite' %} {% if sens == 'desc' %}&darr;{% else %}&uarr;{% endif %}{% endif %}
+          </a>
+        </th>
+        <th class="num">
+          <a href="?tri=longueur&amp;sens={% if tri == 'longueur' %}{{ sens_inverse }}{% else %}asc{% endif %}&amp;{{ criteres_url }}">
+            Longueur{% if tri == 'longueur' %} {% if sens == 'desc' %}&darr;{% else %}&uarr;{% endif %}{% endif %}
+          </a>
+        </th>
       </tr>
     </thead>
     <tbody>
