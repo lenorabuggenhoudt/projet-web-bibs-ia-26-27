@@ -24,7 +24,7 @@
     </thead>
     <tbody>
 
-      {% for collection in collections %}
+      {% for collection in page.object_list %}
       <tr>
         <td class="mono">{{ collection.name }}</td>
         <td>
@@ -36,7 +36,7 @@
           {% endif %}
 
         </td>
-        <td class="num">{{  collection.plasmids_in.count }}</td>
+        <td class="num">{{ collection.nb_plasmides }}</td>
         <td class="perso-meta">{{ collection.date_creation|date:'d/m/Y' }}</td>
         <td><a href="download/collection/{{ collection.id }}">Télécharger</a></td>
       </tr>
@@ -48,6 +48,18 @@
 
     </tbody>
   </table>
+
+  {% if page.paginator.num_pages > 1 %}
+    <nav class="pagination">
+      {% if page.has_previous %}
+        <a href="?page={{ page.previous_page_number }}">&larr; Précédent</a>
+      {% endif %}
+      <span class="perso-meta">page {{ page.number }} sur {{ page.paginator.num_pages }}</span>
+      {% if page.has_next %}
+        <a href="?page={{ page.next_page_number }}">Suivant &rarr;</a>
+      {% endif %}
+    </nav>
+  {% endif %}
 
   <div class="perso-actions">
     <a class="perso-btn ghost" href="{% url 'download_all_collections' %}">Tout télécharger</a>

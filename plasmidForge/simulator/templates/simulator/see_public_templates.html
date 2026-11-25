@@ -23,7 +23,7 @@
       </tr>
     </thead>
     <tbody>
-      {% for template in templates %}
+      {% for template in page.object_list %}
       <tr>
         <td class="mono">{{ template.name }}</td>
         <td><span class="perso-badge">{% if template.is_public %} Public {% else %} Privé {% endif %}</span></td>
@@ -33,12 +33,26 @@
       {% endfor %}
     </tbody>
   </table>
-  {% else %}
-  <div class="perso-empty">Aucun template public. Lancez <span class="perso-meta">manage.py load_data</span>.</div>
+  
+  {% if page.paginator.num_pages > 1 %}
+    <nav class="pagination">
+      {% if page.has_previous %}
+        <a href="?page={{ page.previous_page_number }}">&larr; Précédent</a>
+      {% endif %}
+      <span class="perso-meta">page {{ page.number }} sur {{ page.paginator.num_pages }}</span>
+      {% if page.has_next %}
+        <a href="?page={{ page.next_page_number }}">Suivant &rarr;</a>
+      {% endif %}
+    </nav>
   {% endif %}
 
   <div class="perso-actions">
     <a class="perso-btn" href="{% url 'simulate-campagne' %}">Simuler une campagne</a>
     <a class="perso-btn ghost" href="{% url 'download_all_templates' %}">Tout télécharger</a>
   </div>
+
+  {% else %}
+  <div class="perso-empty">Aucun template public. Lancez <span class="perso-meta">manage.py load_data</span>.</div>
+  {% endif %}
+
 {% endblock %}

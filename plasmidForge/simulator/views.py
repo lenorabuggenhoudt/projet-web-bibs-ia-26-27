@@ -8,7 +8,7 @@ from django.http import FileResponse, Http404
 from django.shortcuts import get_object_or_404
 import tempfile
 from Bio import SeqIO
-from django.db.models import Q
+from django.db.models import Q, Count
 from django.core.files.storage import default_storage
 from django.db import transaction
 from django.http import FileResponse, Http404, HttpResponseNotAllowed
@@ -22,18 +22,35 @@ from .utils import is_genbank_member, run_simulation, run_simulation_anonyme
 from .recherche import RecherchePlasmidForm
 from django.core.paginator import Paginator
 
+ELEMENTS_PAR_PAGE = 50
 
+TRIS_PLASMID = {
+    "id": "id_plasmid",
+    "longueur": "length",
+    "visibilite": "is_public",
+}
 
 def home(request):
     return render(request, "simulator/home_simulator.html", {})
 
 def see_public_campagne_template(request) :
-    templates = Template.objects.all()
+    visibles = Q(is_public=True)
     if request.user.is_authenticated :
-        visible_templates = [t for t in templates if (t.is_public or t.owner == request.user)] # à vérifier
-    else :
-        visible_templates = [t for t in templates if t.is_public]
-    context = { 'templates' : visible_templates }
+        visibles |= Q(owner=request.user)
+
+    templates = Template.objects.filter(visibles)
+
+    # select_related va chercher le proprietaire dans la meme requete
+    templates = templates.select_related("owner")
+    templates = templates.order_by("name")
+
+    pages = Paginator(templates, ELEMENTS_PAR_PAGE)
+    page = pages.get_page(request.GET.get("page"))
+
+    context = {
+        "page" : page,
+        "total" : pages.count,
+    }
     return render(request, "simulator/see_public_templates.html", context)
 
 def download_template(request, template_id) :
@@ -57,14 +74,6 @@ def download_template(request, template_id) :
         as_attachment=True,
         filename=Path(template.file_csv.name).name
     )
-
-
-TRIS_PLASMID = {
-    "id": "id_plasmid",
-    "longueur": "length",
-    "visibilite": "is_public",
-}
-PLASMIDS_PAR_PAGE = 50
 
 def see_plasmid(request):
     # Un plasmide est visible s'il est public, ou s'il appartient à l'utilisatrice connectée
@@ -99,7 +108,7 @@ def see_plasmid(request):
         plasmides = plasmides.order_by(champ)
         sens_inverse = "desc"
 
-    pages = Paginator(plasmides, PLASMIDS_PAR_PAGE)
+    pages = Paginator(plasmides, ELEMENTS_PAR_PAGE)
     page = pages.get_page(request.GET.get("page"))
 
     # Pour que les liens de tri et de pagination conservent les critères de recherche
@@ -188,15 +197,22 @@ def download_selection_plasmids(request):
 
 
 def see_correspondances(request) :
-    context = {}
-    correspondances = Correspondance.objects.all()
+    visibles = Q(is_public=True)
     if request.user.is_authenticated:
-        visible_correspondances = [c for c in correspondances if (c.is_public or c.owner == request.user)]
-    else:
-        visible_correspondances = [c for c in correspondances if c.is_public]
-    
-    context['correspondances'] = visible_correspondances
-    print(visible_correspondances)
+        visibles |= Q(owner=request.user)
+
+    correspondances = Correspondance.objects.filter(visibles)
+    correspondances = correspondances.select_related("owner")
+    correspondances = correspondances.annotate(nb_plasmides=Count("plasmids_in"))
+    correspondances = correspondances.order_by("name")
+
+    pages = Paginator(correspondances, ELEMENTS_PAR_PAGE)
+    page = pages.get_page(request.GET.get("page"))
+
+    context = {
+        "page" : page,
+        "total" : pages.count,
+    }
     return render(request, "simulator/see_correspondances.html", context)
 
 
@@ -366,13 +382,24 @@ def see_results(request, name_campaign):
 
 
 def see_collections_plasmids(request):
-    collections = CollectionPlasmids.objects.all()
+    visibles = Q(is_public=True)
     if request.user.is_authenticated:
-        visible_collections = [c for c in collections if (c.is_public or c.owner == request.user)]
-    else:
-        visible_collections = [c for c in collections if c.is_public]
-    
-    context = {'collections': visible_collections}
+        visibles |= Q(owner=request.user)
+
+    collections = CollectionPlasmids.objects.filter(visibles)
+    collections = collections.select_related("owner")
+
+    # annotate compte les plasmides en une requete au lieu d'une par ligne affichee
+    collections = collections.annotate(nb_plasmides=Count("plasmids_in"))
+    collections = collections.order_by("name")
+
+    pages = Paginator(collections, ELEMENTS_PAR_PAGE)
+    page = pages.get_page(request.GET.get("page"))
+
+    context = {
+        "page" : page,
+        "total" : pages.count,
+    }
     return render(request, "simulator/see_collections_plasmids.html", context)
 
 
