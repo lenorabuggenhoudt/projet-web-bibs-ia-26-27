@@ -1,0 +1,70 @@
+{% extends "base.html" %}
+
+{% block title %}Simulator - PlasmidForge{% endblock %}
+
+{% block content %}
+  <p class="label-haut">Module</p>
+  <h1 class="perso-title">Simulator</h1>
+  <p class="intro-page">
+    Televersez vos fichiers de correspondances de plasmids
+  </p>
+
+  {% if not user.is_authenticated %}
+
+  <div class="perso-panel">
+    <p style="margin:0 0 4px">Vous n'êtes pas connecté.</p>
+    <p class="intro-page">
+      Connectez-vous pour televerser vos fichiers de correspondances
+    </p>
+
+    <div class="perso-actions">
+      <a class="perso-btn" href="{% url 'connexion-login' %}">Se connecter</a>
+      <a class="perso-btn ghost" href="{% url 'connexion-createaccount' %}">Créer un compte</a>
+    </div>
+  </div>
+ 
+{% else %}
+  
+    <p class="intro-page">
+        Telerverser un fichier de correspondances de plasmids pour l'utiliser dans de futures campagnes
+    </p>
+
+    <form class="perso-form" method="post" action="{% url 'upload-correspondance' %}" enctype="multipart/form-data">
+    {% csrf_token %}
+
+    <div class="perso-field">
+      <label for="name_correspondance">Nom du fichier de correspondance</label>
+      <input type="text" id="name_correspondance" name="name_correspondance" required>
+    </div>
+
+    <div class="perso-field">
+      <label for="correspondance_file">Fichier de correspondances </label>
+      <input type="file" id="correspondance_file" name="correspondance_file" required>
+    </div>
+
+    <label for="is_public" style="display:inline; text-transform:none; letter-spacing:0; font-size:14px; color:var(--perso-text);">
+        <input type="checkbox" id="is_public" name="is_public" style="margin-right:8px;">
+        Rendre le fichier de correspondances public
+      </label>
+    </div>
+
+    <div class="perso-actions">
+      <button type="submit" class="perso-btn">Televerser le fichier</button>
+      <a class="perso-btn ghost" href="{% url 'simulator-home' %}">Annuler</a>
+    </div>
+  </form>
+
+{% if error %}
+    <div class="alert alert-danger">
+        {{ error }}
+    </div>
+{% endif %}
+
+  {% if televersement %}
+        <p> Téléversement réussi pour {{ televersement }}</p>
+{% endif %}
+
+
+{% endif %}
+    
+{% endblock %}

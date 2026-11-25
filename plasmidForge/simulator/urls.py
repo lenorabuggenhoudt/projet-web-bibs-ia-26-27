@@ -23,8 +23,10 @@ urlpatterns = [
     path("televersement", views.televersement, name="televersement"),
     path("televersement-collection", views.televersement_collection, name="televersement-collection"),
     path("televersement-template", views.televersement_template, name="televersement-template"),
+    path("televersement-correspondance", views.televersement_correspondance, name="televersement-correspondance"),
     path("upload-collection", views.upload_collection, name="upload-collection"),
     path("upload-template", views.upload_template, name="upload-template"),
+    path("upload-correspondance", views.upload_correspondance, name="upload-correspondance"),
 
     path("download/all-collections/", views.download_all_collections,name="download_all_collections"),
     path("download/all-plasmids/", views.download_all_plasmids,name="download_all_plasmids"),
