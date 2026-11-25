@@ -603,7 +603,8 @@ def televersement(request) :
 def televersement_collection(request) :
     return render(request, "simulator/upload_collection.html", {})
 
-
+def televersement_template(request) :
+    return render(request, "simulator/upload_template.html", {})
 
 
 UPLOAD_COLLECTION_PAGE = "simulator/upload_collection.html"
@@ -719,3 +720,71 @@ def upload_collection(request) :
             return error(f"Erreur pendant le televersement : {e}")
 
         return render(request, "simulator/upload_collection.html", {"televersement" : name})
+
+
+
+
+UPLOAD_TEMPLATE_PAGE = "simulator/upload_template.html"
+
+
+def upload_template(request) :
+
+    #ptit raccourcis pour les erreurs
+    def error(msg):
+        return render(request, UPLOAD_TEMPLATE_PAGE, {"error": msg})
+
+    if request.method == "GET":
+        return render(request, UPLOAD_TEMPLATE_PAGE, {})
+    if request.method != "POST":
+        return HttpResponseNotAllowed(["GET", "POST"])
+
+    if request.method == "POST": # toujours vrai
+        # On récupère les infos (lecture formulaire )
+        name = (request.POST.get("name_template") or "").strip()
+        file_template = request.FILES.get("template_file")
+
+        # vérification 
+        if not name: 
+            return error("Le nom du template est obligatoire.")
+        if len(name) > 20:
+            return error("Le nom du template doit faire 20 caractères maximum.") # pour que ce soit corda avec la bd
+        if not file_template:
+            return error("Le template (format .csv ou .xlsx) est obligatoire.")
+
+        # Vérification format
+        allowed_extensions = [".csv", ".xlsx"]
+        file_extension = os.path.splitext(file_template.name)[1].lower()
+
+        if file_extension not in allowed_extensions:
+            return error("Le template doit être au format .csv ou .xlsx.")
+        
+        is_public = request.POST.get("is_public") == "on"
+
+        # Connecté : on enregistre tout
+        user = request.user
+
+        # verification unicité
+        if is_public :
+            if (Template.objects.filter(name=name).exists()):
+                return error(f"Le nom « {name} » existe déjà comme template public.")
+        else :
+            if (Template.objects.filter(name=name, owner=user).exists()):
+                return error(f"Le nom « {name} » existe déjà dans vos templates.")
+        
+
+        # On enregistre tout !
+        try:
+            with transaction.atomic(): # permet l'annulation si erreur
+
+                template = Template.objects.create(
+                    name=name,
+                    is_public=is_public,
+                    owner=user,
+                    file_csv=file_template
+                    #list_id_plasmids_in=plasmid_ids,
+                )
+
+        except Exception as e:
+            return error(f"Erreur pendant le televersement : {e}")
+
+        return render(request, "simulator/upload_template.html", {"televersement" : name})

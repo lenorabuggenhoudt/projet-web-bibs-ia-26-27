@@ -26,7 +26,7 @@
       {% for template in templates %}
       <tr>
         <td class="mono">{{ template.name }}</td>
-        <td><span class="perso-badge">public</span></td>
+        <td><span class="perso-badge">{% if template.is_public %} Public {% else %} Privé {% endif %}</span></td>
         <td class="perso-meta">{{ template.owner.email }}</td>
         <td><a href="download/template/{{ template.id }}">Télécharger</a></td>
       </tr>
