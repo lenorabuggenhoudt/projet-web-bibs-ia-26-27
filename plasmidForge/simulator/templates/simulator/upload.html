@@ -1,0 +1,52 @@
+{% extends "base.html" %}
+
+{% block title %}Simulator - PlasmidForge{% endblock %}
+
+{% block content %}
+  <p class="label-haut">Module</p>
+  <h1 class="perso-title">Simulator</h1>
+  <p class="intro-page">
+    Televersez vos collections de plasmids, fichiers de correspondances et templates ici.
+  </p>
+
+  {% if not user.is_authenticated %}
+
+  <div class="perso-panel">
+    <p style="margin:0 0 4px">Vous n'êtes pas connecté.</p>
+    <p class="intro-page">
+      Connectez-vous pour televerser vos collections, vos correspondances et vos templates.
+    </p>
+
+    <div class="perso-actions">
+      <a class="perso-btn" href="{% url 'connexion-login' %}">Se connecter</a>
+      <a class="perso-btn ghost" href="{% url 'connexion-createaccount' %}">Créer un compte</a>
+    </div>
+  </div>
+ 
+{% else %}
+
+  <div class="perso-grid">
+    <div class="perso-panel">
+      <h2>Collection</h2>
+      <p class="intro-page">
+        Telerverser une collection de plasmids pour l'utiliser dans de futures campagnes
+      </p>
+
+      <div class="perso-actions">
+        <a class="perso-btn" href="{% url 'televersement-collection' %}">Lancer</a>
+      </div>
+    </div>
+
+    <div class="perso-panel">
+      <h2>Template</h2>
+      <p class="intro-page">
+        Televerser un templates pour l'utiliser dans de futures campagnes
+      </p>
+
+      <div class="perso-actions">
+        <a class="perso-btn" href="{% url 'televersement-template' %}">Lancer</a>
+      </div>
+    </div>
+{% endif %}
+    
+{% endblock %}
