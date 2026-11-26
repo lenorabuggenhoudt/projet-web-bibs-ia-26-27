@@ -41,8 +41,8 @@
         <td><a href="download/collection/{{ collection.id }}">Télécharger</a></td>
         <td>
         <!-- Bouton de suppression  actif selon les permissions -->
-        {% comment %} {% if request.user.is_authenticated and request.user.is_superuser and collection.is_public or not collection.is_public and collection.owner == request.user %} {% endcomment %}
-        {% if request.user.is_authenticated and request.user.is_superuser and collection.is_public %}
+        {% if request.user.is_authenticated and request.user.is_superuser and collection.is_public or not collection.is_public and collection.owner == request.user %}
+        {% comment %} {% if request.user.is_authenticated and request.user.is_superuser and collection.is_public %} {% endcomment %}
             <form method="post" action="{% url 'delete_collection' collection.id %}">
               {% csrf_token %}
               <button type="submit" onclick="return confirm('Supprimer la collection « {{ collection.name }} » ? Action Irreversible ! ');">
