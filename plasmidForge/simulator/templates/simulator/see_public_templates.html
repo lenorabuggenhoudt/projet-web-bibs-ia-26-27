@@ -29,6 +29,21 @@
         <td><span class="perso-badge">{% if template.is_public %} Public {% else %} Privé {% endif %}</span></td>
         <td class="perso-meta">{{ template.owner.email }}</td>
         <td><a href="download/template/{{ template.id }}">Télécharger</a></td>
+        <!-- Bouton de suppression  actif selon les permissions -->
+        <!-- Le bouton est dans un formulaire pour eviter les problèmes de sécurité 
+        car les requêtes GET ne doivent pas être utilisées pour des actions destructrices. -->
+        <!-- Le bouton de suppression est affiché si l'utilisateur est authentifié et est superutilisateur, ou si le template n'est pas public et appartient à l'utilisateur connecté. -->
+        {% if request.user.is_authenticated and request.user.is_superuser and template.is_public or not template.is_public and template.owner == request.user %}
+        {% comment %} {% if request.user.is_authenticated and request.user.is_superuser and template.is_public %} {% endcomment %}
+            <td>
+            <form method="post" action="{% url 'delete_template' template.id %}">
+              {% csrf_token %}
+              <button type="submit" onclick="return confirm('Supprimer le template « {{ template.name }} » ? Action Irreversible ! ');">
+                Supprimer
+              </button>
+            </form>
+        {% endif %}
+      </td>
       </tr>
       {% endfor %}
     </tbody>
