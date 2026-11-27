@@ -7,6 +7,7 @@ from connexion.forms import CustomUserCreationForm
 from .models import User
 from django.contrib.auth.decorators import login_required
 from simulator.models import CollectionPlasmids, Correspondance, Template, Campagne
+from django.utils.http import url_has_allowed_host_and_scheme
 
 # Create your views here.
 def home(request):
@@ -15,6 +16,15 @@ def home(request):
     }
     return render(request, "connexion/home_connexion.html", context)
 
+# On ne redirige jamais vers une URL venue du navigateur sans la verifier :
+# sinon ?next=https://site-pirate.fr emmenerait l_utilisatrice ailleurs apres sa connexion
+def page_de_retour(request) :
+    suivante = request.POST.get("next") or request.GET.get("next")
+    if suivante and url_has_allowed_host_and_scheme(suivante, allowed_hosts={request.get_host()}) :
+        return suivante
+    return "/"
+
+
 def login(request) :
     if request.method == "POST":
         form = AuthenticationForm(data=request.POST) # the data is passed to the form to check if the user exists in the database
@@ -22,10 +32,13 @@ def login(request) :
             #login user 
             user = form.get_user()
             auth_login(request, user)
-            return redirect("/") # redirect to the homepage
+            return redirect(page_de_retour(request)) # retour sur la page d'ou l'on vient
     else : 
         form = AuthenticationForm()
-    return render(request, "connexion/login_template.html", {"form" : form})
+    return render(request, "connexion/login_template.html", {
+        "form" : form,
+        "next" : request.GET.get("next", ""),
+    })
 
 def create_account(request) :
     if request.method == "POST":
