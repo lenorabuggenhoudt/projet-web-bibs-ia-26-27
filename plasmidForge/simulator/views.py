@@ -3,7 +3,7 @@ import zipfile
 import base64
 from pathlib import Path
 from django.shortcuts import render
-from .models import CollectionPlasmids, Template, Plasmid
+from .models import CollectionPlasmids, PlasmideCorrespondance, Template, Plasmid
 from django.http import FileResponse, Http404
 from django.shortcuts import get_object_or_404
 import tempfile
@@ -898,15 +898,16 @@ def upload_template(request) :
 def extract_dict_mapping_file(f):
     """
     f : fichier (InMemoryUploadedFile).
-    Return {id_plasmid: name}
+    Return {id_plasmid: (name, type)}
     """
     reader = csv.DictReader(io.StringIO(f.read().decode("utf-8")), delimiter=";")
     mapping = {}
     for row in reader:
         pid = (row["pID"] or "").strip()
         name = (row["Name"] or "").strip()
+        type_moclo = (row.get("Type") or "").strip()
         if pid:
-            mapping[pid] = name
+            mapping[pid] = (name, type_moclo)
     return mapping
 
 # -----
@@ -979,9 +980,14 @@ def upload_correspondance(request) :
                     file_correspondance,
                     save=True
                 )
-                for p in list(mapping.keys()) :
-                    plasmid = Plasmid.objects.get(id_plasmid=p)
-                    correspondance.plasmids_in.add(plasmid)
+                for pid, (name, type_moclo) in mapping.items() :
+                    plasmid = Plasmid.objects.get(id_plasmid=pid)
+                    PlasmideCorrespondance.objects.create(
+                        correspondance=correspondance,
+                        plasmid=plasmid,
+                        name=name,
+                        type=type_moclo,
+                    )
 
         except Exception as e:
             return error(f"Erreur pendant le televersement : {e}")
