@@ -13,6 +13,13 @@ class Plasmid(models.Model):
     length = models.PositiveIntegerField()
     file_gb = models.FileField(upload_to="plasmids/genbank/", unique=True, blank=False, null=False)
 
+    def types_moclo(self) :
+        types = set()
+        for entree in self.entrees.all() :
+            if entree.type :
+                types.add(entree.type)
+        return sorted(types)
+
     class Meta: # decrit les relations d'uniqueness
         constraints = [
             models.UniqueConstraint(fields=['id_plasmid'], name="plasmid_unique"),

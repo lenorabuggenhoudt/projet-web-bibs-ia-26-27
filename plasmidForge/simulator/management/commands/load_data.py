@@ -423,12 +423,13 @@ class Command(BaseCommand):
 
         # ---
         current_dir = "../data_web/"
-        # folder all
-        import_plamids(Path(current_dir + "all"))
 
         # folders p*
         for f in ["pMISC", "pMYTK", "pYS", "pYTK" ] : # all the folders containing plasmids, are collections
            import_collections(Path(current_dir + f))
+           
+        # folder all
+        import_plamids(Path(current_dir + "all"))
 
         # folders assembly*, pour les campagnes
         for f in ["Simple_assembly", "Typed_assembly"] :

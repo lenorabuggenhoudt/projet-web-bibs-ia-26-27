@@ -13,7 +13,7 @@
            placeholder="pYTK045" aria-label="Rechercher par identifiant">
     <button type="submit" class="perso-btn">Rechercher</button>
 
-    <details class="filtres" {% if form.motif.value or form.lg_min.value or form.lg_max.value %}open{% endif %}>
+        <details class="filtres" {% if form.motif.value or form.lg_min.value or form.lg_max.value or form.nom.value or form.types.value or form.sans_type.value %} open {% endif %}>
       <summary>Filtres supplémentaires</summary>
       <div class="perso-form">
 
@@ -42,6 +42,29 @@
           {{ form.lg_max.errors }}
         </div>
 
+        <div class="perso-field">
+          <label for="nom">Nom du plasmide</label>
+          <input type="text" id="nom" name="nom" value="{{ form.nom.value|default:'' }}" placeholder="Venus">
+          <p class="perso-help">Nom complet ou fragment, d'après les tables de correspondance.</p>
+          {{ form.nom.errors }}
+        </div>
+
+        <div class="perso-field">
+          <label for="{{ form.types.id_for_label }}">Types</label>
+          {{ form.types }}
+          <p class="perso-help">Ctrl ou Cmd pour en choisir plusieurs.</p>
+          {{ form.types.errors }}
+        </div>
+
+        <div class="perso-field">
+          <label for="sans_type" style="display:inline; text-transform:none; letter-spacing:0; font-size:14px; color:var(--perso-text);">
+            <input type="checkbox" id="sans_type" name="sans_type" style="margin-right:8px;"
+                   {% if form.sans_type.value %}checked{% endif %}>
+            Uniquement les plasmides sans type
+          </label>
+          {{ form.sans_type.errors }}
+        </div>
+
         <div class="perso-actions">
           <button type="submit" class="perso-btn">Appliquer</button>
           <a class="perso-btn ghost" href="{% url 'simulator-find-plasmid' %}">Réinitialiser</a>
@@ -57,6 +80,20 @@
   </form>
 
   <p class="intro-page">{{ total }} plasmides trouvés.</p>
+
+  {% if page.paginator.num_pages > 1 %}
+
+  <nav class="pagination">
+    {% if page.has_previous %}
+      <a href="?page={{ page.previous_page_number }}&amp;tri={{ tri }}&amp;sens={{ sens }}&amp;{{ criteres_url }}">&larr; Précédent</a>
+    {% endif %}
+    <span class="perso-meta">page {{ page.number }} sur {{ page.paginator.num_pages }}</span>
+    {% if page.has_next %}
+      <a href="?page={{ page.next_page_number }}&amp;tri={{ tri }}&amp;sens={{ sens }}&amp;{{ criteres_url }}">Suivant &rarr;</a>
+    {% endif %}
+  </nav>
+  
+  {% endif %}
 
   {% if page.object_list %}
     <form id="selection" method="post" action="{% url 'download_selection_plasmids' %}">
@@ -76,6 +113,7 @@
               Visibilité{% if tri == 'visibilite' %} {% if sens == 'desc' %}&darr;{% else %}&uarr;{% endif %}{% endif %}
             </a>
           </th>
+          <th>Types</th>
           <th class="num">
             <a href="?tri=longueur&amp;sens={% if tri == 'longueur' %}{{ sens_inverse }}{% else %}asc{% endif %}&amp;{{ criteres_url }}">
               Longueur{% if tri == 'longueur' %} {% if sens == 'desc' %}&darr;{% else %}&uarr;{% endif %}{% endif %}
@@ -96,6 +134,9 @@
             {% else %}
               <span class="perso-badge prive">privée</span>
             {% endif %}
+          </td>
+          <td>
+            {% for type_moclo in plasmid.types_moclo %}<span class="mono">{{ type_moclo }}</span> {% empty %}<span class="perso-meta">—</span>{% endfor %}
           </td>
           <td class="num">{{ plasmid.length }} pb</td>
         </tr>
