@@ -70,8 +70,13 @@ class Command(BaseCommand):
                     line = line.strip()
                     if not line:
                         continue
-                    pid, name = line.split(";", 1)
-                    mapping[pid] = name
+                    colonnes = line.split(";")
+                    pid = colonnes[0]
+                    name = colonnes[1]
+                    type_moclo = ""
+                    if len(colonnes) > 2:
+                        type_moclo = colonnes[2]
+                    mapping[pid] = (name, type_moclo)
             return mapping
 
         def import_correspondance(folder, name_campagne) :
@@ -108,7 +113,13 @@ class Command(BaseCommand):
                         )
                         for p in list(mapping.keys()) :
                             plasmid = Plasmid.objects.get(id_plasmid=p)
-                            correspondance.plasmids_in.add(plasmid)
+                            name, type_moclo = mapping[p]
+                            PlasmideCorrespondance.objects.create(
+                                correspondance=correspondance,
+                                plasmid=plasmid,
+                                name=name,
+                                type=type_moclo
+                            )
 
                     self.stdout.write(
                         self.style.SUCCESS(f"Importé : {file.name}"))
