@@ -21,6 +21,9 @@
     </nav>
 
     <div class="perso-account">
+        {% if user.is_authenticated and user.is_superuser %}
+            <a class="perso-admin" href="{% url 'connexion-admin-interface' %}" title="Interface administrateur">Admin interface</a>
+        {% endif %}
         {% if user.is_authenticated %}
             <a class="perso-avatar" href="{% url 'connexion-profil' %}" title="{{ user.first_name }} {{ user.last_name }} - mon profil">{{ user.first_name|first|upper }}{{ user.last_name|first|upper }}</a>
         {% else %}
