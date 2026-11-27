@@ -14,7 +14,7 @@
       <h2>J'ai déjà un compte</h2>
 
       <div class="perso-actions">
-        <a class="perso-btn" href="{% url 'connexion-login' %}">Se connecter</a>
+                <a class="perso-btn" href="{% url 'connexion-login' %}?next={{ request.GET.next|urlencode }}">Se connecter</a>
       </div>
     </div>
 

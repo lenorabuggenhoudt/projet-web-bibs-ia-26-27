@@ -9,7 +9,9 @@
 
   <form class="perso-form" action="{% url 'connexion-login' %}" method="post">
     {% csrf_token %}
-
+    
+    <input type="hidden" name="next" value="{{ next }}">
+    
     {% if form.non_field_errors %}
     
     <ul class="perso-errors">

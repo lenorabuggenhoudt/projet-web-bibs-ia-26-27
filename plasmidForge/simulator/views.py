@@ -96,6 +96,14 @@ def see_plasmid(request):
             plasmides = plasmides.filter(length__gte=critere["lg_min"])
         if critere["lg_max"] is not None:
             plasmides = plasmides.filter(length__lte=critere["lg_max"])
+        if critere["nom"]:
+            plasmides = plasmides.filter(entrees__name__icontains=critere["nom"])
+        if critere["types"]:
+            plasmides = plasmides.filter(entrees__type__in=critere["types"])
+        if critere["sans_type"]:
+            # Un plasmide est "sans type" si aucune entree de correspondance ne lui en donne
+            avec_type = PlasmideCorrespondance.objects.exclude(type="").values("plasmid")
+            plasmides = plasmides.exclude(id__in=avec_type)
 
     tri = request.GET.get("tri", "id")
     sens = request.GET.get("sens", "asc")

@@ -45,7 +45,7 @@
         {% comment %} {% if request.user.is_authenticated and request.user.is_superuser and collection.is_public %} {% endcomment %}
             <form method="post" action="{% url 'delete_collection' collection.id %}">
               {% csrf_token %}
-              <button type="submit" onclick="return confirm('Supprimer la collection « {{ collection.name }} » ? Action Irreversible ! ');">
+              <button type="submit" class="perso-btn delete" onclick="return confirm('Supprimer la collection « {{ collection.name }} » ? Action Irreversible ! ');">
                 Supprimer
               </button>
             </form>
