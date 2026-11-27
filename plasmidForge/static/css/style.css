@@ -232,3 +232,7 @@ h2 { font-size: 18px; font-weight: 500; margin: 36px 0 12px; }
 
 .perso-table th a { border: none; color: var(--perso-text-3); }
 .perso-table th a:hover { color: var(--perso-ink); }
+
+/* Delete */
+.perso-btn.delete { background: var(--perso-danger); border-color: var(--perso-danger); color: #FFFFFF; }
+.perso-btn.delete:hover { background: #8A2817; border-color: #8A2817; color: #FFFFFF; }

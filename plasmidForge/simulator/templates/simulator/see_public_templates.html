@@ -38,7 +38,7 @@
             <td>
             <form method="post" action="{% url 'delete_template' template.id %}">
               {% csrf_token %}
-              <button type="submit" onclick="return confirm('Supprimer le template « {{ template.name }} » ? Action Irreversible ! ');">
+              <button type="submit" class="perso-btn delete" onclick="return confirm('Supprimer le template « {{ template.name }} » ? Action Irreversible ! ');">
                 Supprimer
               </button>
             </form>
