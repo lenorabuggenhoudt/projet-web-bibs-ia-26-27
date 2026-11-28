@@ -1,0 +1,80 @@
+
+{% extends "base.html" %}
+
+{% block title %}Campagnes - PlasmidForge{% endblock %}
+
+{% block content %}
+
+<a class="retour" href="{% url 'see-campagnes' %}">&larr; Retour</a>
+
+{% for camp in campagne %}
+
+    <article>
+
+        <hr>
+
+        <h3>{{ camp.name }}</h3>
+
+        <p>
+            <strong>Visibilité :</strong>
+            {% if camp.is_public %}
+                Publique
+            {% else %}
+                Privée
+            {% endif %}
+        </p>
+
+        <p><strong>Propriétaire :</strong> {{ camp.owner }}</p>
+
+        <h4>Fichiers associés</h4>
+
+        <ul>
+            <li>
+                <strong>Collection :</strong>
+                <a href="{% url 'download_collection' camp.collection.id %}"> {{ camp.collection.name }}</a>
+            </li>
+
+            <li>
+                <strong>Template :</strong>
+                <a href="{% url 'download_template' camp.template.id %}"> {{ camp.template.name }} </a>
+            </li>
+
+            <li>
+                <strong>Correspondance :</strong>
+                <a href="{% url 'download_correspondance' camp.correspondance.id %}"> {{ camp.correspondance.name }} </a>
+            </li>
+        </ul>
+
+        <h4>Paramètres de la campagne</h4>
+
+        <ul>
+            <strong>Primer :</strong>
+            {% if camp.primer %}
+                <a href="{% url 'download_primer' camp.primer.id %}">{{ camp.primer.name }}</a>
+            {% else %}
+                Non défini
+            {% endif %}
+            <li><strong>Paire de primers :</strong> {{ camp.primer_pair|default:"Non définie" }}</li>
+            <li><strong>Enzymes :</strong> {{ camp.enzymes|default:"Non définies" }}</li>
+            <strong>Concentration :</strong>
+            {% if camp.concentration %}
+                <a href="{% url 'download_concentration' camp.concentration.id %}">{{ camp.concentration.name }}</a>
+            {% else %}
+                Non défini
+            {% endif %}
+            <li><strong>Concentration par défaut :</strong> {{ camp.default_concentration|default:"Non définie" }}</li>
+        </ul>
+
+        <p>
+            <a href="{% url 'download_campagne' camp.id %}"> Télécharger la campagne complète </a>
+        </p>
+
+    </article>
+
+{% empty %}
+
+    <p>Aucune campagne disponible.</p>
+
+{% endfor %}
+
+{% endblock %}

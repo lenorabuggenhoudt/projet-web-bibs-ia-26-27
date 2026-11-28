@@ -1,0 +1,66 @@
+{% extends "base.html" %}
+
+{% block title %} Campagnes - PlasmidForge{% endblock %}
+
+{% block content %}
+  <a class="retour" href="./">&larr; Retour</a>
+  <p class="label-haut">Catalogue</p>
+  <h1 class="perso-title">Campagnes</h1>
+  <p class="intro-page">
+    Une campagne contient une collection de palsmids, un template, un fichier de correspondance et des paramètres optionnels. Téléchargez-la pour la fournir au simulateur.
+  </p>
+
+  <h2>{% if user.is_authenticated %}Campagnes accessibles{% else %}Campagnes publiques{% endif %}</h2>
+  
+  <table class="perso-table">
+    <thead>
+      <tr>
+        <th>Nom</th>
+        <th>Visibilité</th>
+        <th>Propriétaire</th>
+        <th>Collection</th>
+        <th>Template</th>
+        <th>Correspondance</th>
+        <th>Détails</th>
+        <th></th>
+      </tr>
+    </thead>
+    <tbody>
+
+      {% for camp in campagnes %}
+      <tr>
+        <td class="mono">{{ camp.name }}</td>
+        <td>
+
+          {% if camp.is_public %}
+            <span class="perso-badge">publique</span>
+          {% else %}
+            <span class="perso-badge prive">privée</span>
+          {% endif %}
+
+        </td>
+        <td class="mono">{{ camp.owner }}</td>
+        <td class="mono"> <a href="download/collection/{{ camp.collection.id }}">{{ camp.collection.name }}</a> </td>
+
+        <td class="mono"><a href="download/template/{{ camp.template.id }}">{{ camp.template.name }} </a></td>
+
+        <td class="mono"><a href="download/correspondance/{{ camp.correspondance.id }}">{{ camp.correspondance.name }} </a></td>
+
+        <td class="mono"><a href="details/campagne/{{ camp.id }}"> Détails </a></td>
+
+        <td><a href="download/campagne/{{ camp.id }}">Télécharger</a></td>
+      </tr>
+      {% empty %}
+      <tr>
+        <td colspan="5">Aucune campagne disponible.</td>
+      </tr>
+      {% endfor %}
+
+    </tbody>
+  </table>
+
+  <div class="perso-actions">
+    <a class="perso-btn ghost" href="{% url 'download_all_campagnes' %}">Tout télécharger</a>
+  </div>
+  
+{% endblock %}
