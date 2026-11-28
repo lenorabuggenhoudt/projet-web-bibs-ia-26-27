@@ -93,24 +93,6 @@ a.perso-avatar:hover { background: var(--perso-amber); color: var(--perso-ink); 
 }
 .perso-signin:hover { background: var(--perso-amber); color: var(--perso-ink); }
 
-/* Interface administrateur */
-.perso-admin {
-    display: inline-flex;
-    align-items: center;
-    flex-shrink: 0;
-
-    color: var(--perso-amber);
-    font-size: 12px;
-    letter-spacing: 0.08em;
-    text-transform: uppercase;
-
-    border: 1px solid var(--perso-amber);
-    border-radius: 2px;
-    padding: 6px 12px;
-
-    white-space: nowrap;
-}
-
 /* Gabarit principal */
 
 .perso-main { max-width: 1080px; margin: 0 auto; padding: 32px 24px 72px; }
