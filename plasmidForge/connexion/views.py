@@ -66,3 +66,28 @@ def profil(request):
         "nb_campagnes": Campagne.objects.filter(owner=request.user).count(),
     }
     return render(request, "connexion/profil.html", context)
+
+@login_required
+def display_users(request):
+    users = User.objects.all()
+    return render(request, "connexion/admin_interface.html", {"users": users})
+
+@login_required
+def change_role(request):
+    if request.method == "POST":
+        user_pk = request.POST.get("user_pk")
+    else:
+        user_pk = None
+    if not user_pk:
+        messages.error(request, "No user specified.")
+        return redirect("connexion-admin-interface")
+    user = User.objects.get(pk=user_pk)
+    if user.is_superuser:
+        user.is_superuser = False
+        user.save()
+        messages.success(request, f"{user.last_name} n'est plus administratrice.")
+    else:
+        user.is_superuser = True
+        user.save()
+        messages.success(request, f"{user.last_name} est maintenant administratrice.")
+    return redirect("connexion-admin-interface")
