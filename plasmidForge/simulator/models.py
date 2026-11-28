@@ -13,6 +13,13 @@ class Plasmid(models.Model):
     length = models.PositiveIntegerField()
     file_gb = models.FileField(upload_to="plasmids/genbank/", unique=True, blank=False, null=False)
 
+    def types_moclo(self) :
+        types = set()
+        for entree in self.entrees.all() :
+            if entree.type :
+                types.add(entree.type)
+        return sorted(types)
+
     class Meta: # decrit les relations d'uniqueness
         constraints = [
             models.UniqueConstraint(fields=['id_plasmid'], name="plasmid_unique"),
@@ -29,7 +36,7 @@ class Correspondance(models.Model) :
     file_csv = models.FileField(upload_to="plasmids/mapping/", blank=False, null=False)
     #pk = models.CompositePrimaryKey("owner", "file_csv")
     #dict_plasmids_in = models.JSONField(default=dict) # dict id_plasmids : name in the file
-    plasmids_in = models.ManyToManyField(Plasmid)
+    plasmids_in = models.ManyToManyField(Plasmid, through="PlasmideCorrespondance")
     class Meta: # decrit les relations d'uniqueness
         constraints = [
             models.UniqueConstraint(fields=['name', 'owner'], name="corr_owner_unique"),
@@ -40,6 +47,19 @@ class Correspondance(models.Model) :
             )
         ]
 
+class PlasmideCorrespondance(models.Model) :
+    correspondance = models.ForeignKey(Correspondance, on_delete=models.CASCADE, related_name="entrees")
+    plasmid = models.ForeignKey(Plasmid, on_delete=models.CASCADE, related_name="entrees")
+    name = models.CharField(max_length=20, db_index=True)
+    type = models.CharField(max_length=20, blank=True, db_index=True)
+
+    class Meta: # decrit les relations d'uniqueness
+        constraints = [
+            models.UniqueConstraint(fields=['correspondance', 'plasmid'], name="plasmide_corresp_unique"),
+        ]
+
+    def __str__(self) :
+        return str(self.name)
 
 class CollectionPlasmids(models.Model):
     name = models.CharField(max_length=20)

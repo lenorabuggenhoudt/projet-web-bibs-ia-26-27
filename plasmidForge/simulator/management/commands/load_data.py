@@ -70,8 +70,13 @@ class Command(BaseCommand):
                     line = line.strip()
                     if not line:
                         continue
-                    pid, name = line.split(";", 1)
-                    mapping[pid] = name
+                    colonnes = line.split(";")
+                    pid = colonnes[0]
+                    name = colonnes[1]
+                    type_moclo = ""
+                    if len(colonnes) > 2:
+                        type_moclo = colonnes[2]
+                    mapping[pid] = (name, type_moclo)
             return mapping
 
         def import_correspondance(folder, name_campagne) :
@@ -86,7 +91,7 @@ class Command(BaseCommand):
                     # Check if already imported
                     existing = Correspondance.objects.filter(
                         owner=owner,
-                        file_csv=f"plasmids/mapping/{file.name}"
+                        name=name_campagne
                     ).first()
 
                     if existing:
@@ -108,7 +113,13 @@ class Command(BaseCommand):
                         )
                         for p in list(mapping.keys()) :
                             plasmid = Plasmid.objects.get(id_plasmid=p)
-                            correspondance.plasmids_in.add(plasmid)
+                            name, type_moclo = mapping[p]
+                            PlasmideCorrespondance.objects.create(
+                                correspondance=correspondance,
+                                plasmid=plasmid,
+                                name=name,
+                                type=type_moclo
+                            )
 
                     self.stdout.write(
                         self.style.SUCCESS(f"Importé : {file.name}"))
@@ -129,11 +140,11 @@ class Command(BaseCommand):
             Return nom de la collection
             """
             collection_name = folder.stem
-           
+
             # Check if collection already exists
             if CollectionPlasmids.objects.filter(name=collection_name).exists():
                 self.stdout.write(f"Déjà importée : {folder.name}")
-                return
+                return CollectionPlasmids.objects.get(name=collection_name).name
             visu = ((collection_name=="pYS") or (collection_name=="pYTK"))
             if not zipped :
                 list_id_plasmids_in = import_plamids(Path("../data_web/" + folder.name), visu)
@@ -200,7 +211,7 @@ class Command(BaseCommand):
                     # Check if already imported
                     existing = Template.objects.filter(
                         owner=owner,
-                        file_csv=f"templates/{file.name}"
+                        name=template_name
                     ).first()
 
                     if existing:
@@ -244,7 +255,7 @@ class Command(BaseCommand):
                     # Check if already imported
                     existing = Primers.objects.filter(
                         owner=owner,
-                        file_csv=f"campagnes/primers/{primer_name}"
+                        name=primer_name
                     ).first()
 
                     if existing:
@@ -288,7 +299,7 @@ class Command(BaseCommand):
                     # Check if already imported
                     existing = Concentrations.objects.filter(
                         owner=owner,
-                        file_csv=f"campagnes/concentrations/{concentration_name}"
+                        name=concentration_name
                     ).first()
 
                     if existing:
@@ -325,23 +336,20 @@ class Command(BaseCommand):
             concentration_exist, concentration_name = import_concentrations(f, name_campagne = nom_campagne)
             
             mapping = import_correspondance(f, name_campagne = nom_campagne)
-            collections = import_collections(f, zipped=True)
-
+            collection_name = import_collections(f, zipped=True)
 
             existing = Campagne.objects.filter(
                 owner=owner,
-                name = nom_template,
+                name=nom_campagne,
             ).first()
-
             if existing:
-                self.stdout.write(f"Déjà importé : {nom_template}")
+                self.stdout.write(f"Déjà importé : {nom_campagne}")
                 return
 
             # Récuperation instances
             template = Template.objects.filter(name=nom_template).first()
-            collection = CollectionPlasmids.objects.filter(name=collections).first()
+            collection = CollectionPlasmids.objects.filter(name=collection_name).first()
             correspondance = Correspondance.objects.filter(name=nom_campagne).first()
-
             # selon les options
             if concentration_exist :
                 concentration = Concentrations.objects.filter(name=concentration_name).first()
@@ -415,17 +423,17 @@ class Command(BaseCommand):
 
         # ---
         current_dir = "../data_web/"
-        # folder all
-        #import_plamids(Path(current_dir + "all"))
 
         # folders p*
         for f in ["pMISC", "pMYTK", "pYS", "pYTK" ] : # all the folders containing plasmids, are collections
            import_collections(Path(current_dir + f))
+           
+        # folder all
+        import_plamids(Path(current_dir + "all"))
 
         # folders assembly*, pour les campagnes
         for f in ["Simple_assembly", "Typed_assembly"] :
            import_campaign(Path(current_dir + f))
         
-
 
 
