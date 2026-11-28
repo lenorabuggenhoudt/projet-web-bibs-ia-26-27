@@ -10,12 +10,15 @@ urlpatterns = [
     path("simulate-campaign", views.see_simulate_campagne, name="simulate-campagne"),
     path("find-correspondance", views.see_correspondances, name="see-correspondance"),
     path("find-plamids-collection", views.see_collections_plasmids, name="plasmid-collections"),
+    path("find-campaign", views.see_campagnes, name="see-campagnes"),
     path("results-InSillyCo/<str:name_campaign>", views.see_results, name="results"),
     
     path("download/collection/<int:collection_id>/",views.download_collection,name="download_collection"),
     path("download/correspondance/<int:correspondance_id>/",views.download_correspondance,name="download_correspondance"),
     path("download/template/<int:template_id>/",views.download_template,name="download_template"),
     path("download/plasmid/<int:plasmid_id>/",views.download_plasmid,name="download_plasmid"),
+    path("download/primer/<int:primer_id>/",views.download_primer,name="download_primer"),
+    path("download/concentration/<int:concentration_id>/",views.download_concentration,name="download_concentration"),
     path("download/campagne/<int:campagne_id>/",views.download_campagne,name="download_campagne"),
 
 
@@ -29,8 +32,13 @@ urlpatterns = [
     path("upload-correspondance", views.upload_correspondance, name="upload-correspondance"),
 
     path("download/all-collections/", views.download_all_collections,name="download_all_collections"),
+    path("download/all-campagnes/", views.download_all_campagnes,name="download_all_campagnes"),
     path("download/all-plasmids/", views.download_all_plasmids,name="download_all_plasmids"),
     path("download/all-templates/", views.download_all_templates,name="download_all_templates"),
     path("download/all-correspondances/", views.download_all_correspondances,name="download_all_correspondances"),
-    path("download/selection-plasmids/", views.download_selection_plasmids,name="download_selection_plasmids")
+    path("download/selection-plasmids/", views.download_selection_plasmids,name="download_selection_plasmids"),
+
+    path("details/campagne/<int:campagne_id>/",views.details_campagne,name="details_campagne")
+
+
 ]
