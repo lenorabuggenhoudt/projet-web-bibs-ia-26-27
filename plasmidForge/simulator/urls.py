@@ -39,7 +39,7 @@ urlpatterns = [
     path("download/all-correspondances/", views.download_all_correspondances,name="download_all_correspondances"),
     path("download/selection-plasmids/", views.download_selection_plasmids,name="download_selection_plasmids"),
 
-    path("details/campagne/<int:campagne_id>/",views.details_campagne,name="details_campagne")
+    path("details/campagne/<int:campagne_id>/",views.details_campagne,name="details_campagne"),
 
 
     
