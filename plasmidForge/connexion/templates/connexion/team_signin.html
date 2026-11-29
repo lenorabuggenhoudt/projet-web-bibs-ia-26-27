@@ -1,0 +1,30 @@
+{% extends "base.html" %}
+
+{% block title %}Rejoindre une équipe - PlasmidForge{% endblock %}
+
+{% block content %}
+
+<div class="perso-container">
+
+    <h1>Créer une équipe</h1>
+
+    <p>
+        Rejoignez une équipe, pour mieux collaborer.
+    </p>
+
+   
+<form method="POST">
+    {% csrf_token %}
+
+    {{ form.as_p }}
+
+    <button type="submit">Rejoindre</button>
+</form>
+
+    <a href="{% url 'connexion-profil' %}">
+        Retour au profil
+    </a>
+
+</div>
+
+{% endblock %}

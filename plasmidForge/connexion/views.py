@@ -3,8 +3,8 @@ from django.contrib.auth.forms import AuthenticationForm
 from django.contrib.auth import login as auth_login
 from django.contrib.auth import logout as logout_auth
 from django.contrib import messages
-from connexion.forms import CustomUserCreationForm
-from .models import User
+from connexion.forms import *
+from .models import User, Team, UserTeam
 from django.contrib.auth.decorators import login_required
 from simulator.models import CollectionPlasmids, Correspondance, Template, Campagne
 from django.utils.http import url_has_allowed_host_and_scheme
@@ -59,11 +59,15 @@ def logout(request) :
 
 @login_required
 def profil(request):
+    # Recuperation des teams dont l'user fait parti
+    is_in = (UserTeam.objects.filter(user=request.user).select_related("team"))
+    teams = [team_is_in.team for team_is_in in is_in]
     context = {
         "nb_collections": CollectionPlasmids.objects.filter(owner=request.user).count(),
         "nb_correspondances": Correspondance.objects.filter(owner=request.user).count(),
         "nb_templates": Template.objects.filter(owner=request.user).count(),
         "nb_campagnes": Campagne.objects.filter(owner=request.user).count(),
+        "teams" : teams
     }
     return render(request, "connexion/profil.html", context)
 
@@ -91,3 +95,105 @@ def change_role(request):
         user.save()
         messages.success(request, f"{user.last_name} est maintenant administratrice.")
     return redirect("connexion-admin-interface")
+
+
+# ------------ Option : Team -----------------
+@login_required
+def create_team(request):
+
+    if request.method == "POST":
+        form = TeamCreationForm(request.POST)
+
+        if form.is_valid():
+            team_name = form.cleaned_data["name_team"]
+            # Vérifie si l'user a déjà une équipe du même nom --> règle d'unicité non respectée
+            if Team.objects.filter(
+                name_team=team_name,
+                leader=request.user
+            ).exists():
+                messages.error(request, "Vous possédez déjà une équipe avec ce nom")
+            else:
+                # créer l'instance
+                team = form.save(commit=False)
+                # L'utilisateur qui crée la team est le leader
+                team.leader = request.user
+                # Hash le mdp
+                team.set_password(form.cleaned_data["password"])
+                team.save()
+                messages.success(request, "Équipe créée avec succès !")
+
+                # rejoint automatiquement l'équipe
+                membership, created = UserTeam.objects.get_or_create(
+                    user=request.user,
+                    team=team
+                )
+                
+                return redirect("connexion-profil")
+
+    else:
+        form = TeamCreationForm()
+
+    return render(request, "connexion/team_creation.html", {"form": form})
+
+
+@login_required
+def join_team(request):
+
+    if request.method == "POST":
+        form = TeamJoinForm(request.POST)
+
+        if form.is_valid():
+            team_name = form.cleaned_data["name_team"]
+            password = form.cleaned_data["password"]
+
+            # Trouve team avec ce nom
+            teams = Team.objects.filter(name_team=team_name)
+
+            # Trouve team avec le bon nom et le bon mdp
+            matching_teams = [
+                team for team in teams
+                if team.check_password(password)
+            ]
+
+            if len(matching_teams) == 0:
+                messages.error(
+                    request,
+                    "Nom d'équipe ou mot de passe incorrect."
+                )
+
+            elif len(matching_teams) > 1:
+                messages.error(
+                    request,
+                    "Plusieurs équipes correspondent. Contactez leur responsable."
+                )
+
+            else:
+                team = matching_teams[0]
+
+                # Add user to the team if not already a member
+                membership, created = UserTeam.objects.get_or_create(
+                    user=request.user,
+                    team=team
+                )
+
+                if created:
+                    messages.success(
+                        request,
+                        f"Vous avez rejoint l'équipe {team.name_team} !"
+                    )
+                else:
+                    messages.info(
+                        request,
+                        "Vous êtes déjà membre de cette équipe."
+                    )
+
+                return redirect("connexion-profil")
+
+    else:
+        form = TeamJoinForm()
+
+    return render(
+        request,
+        "connexion/team_signin.html",
+        {"form": form}
+    )
