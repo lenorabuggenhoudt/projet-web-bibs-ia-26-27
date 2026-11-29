@@ -2,6 +2,9 @@ from django.contrib.auth.models import AbstractBaseUser, BaseUserManager, Permis
 from django.db import models
 from django.conf import settings
 
+# On se base sur le User de Django et on le modifie pour mettre en PK l'email
+
+
 class UserManager(BaseUserManager):
     def create_user(self, email, password=None, **extra_fields):
         if not email:
@@ -38,6 +41,6 @@ class Team(models.Model) :
     leader = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE)
 
 class UserTeam(models.Model) :
-    name_team = models.ForeignKey(Team, on_delete=models.CASCADE)
+    team = models.ForeignKey(Team, on_delete=models.CASCADE)
     user = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE)
-    pk = models.CompositePrimaryKey("user", "name_team")
+    pk = models.CompositePrimaryKey("user", "team")
