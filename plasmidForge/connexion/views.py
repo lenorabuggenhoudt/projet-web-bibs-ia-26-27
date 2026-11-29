@@ -59,11 +59,15 @@ def logout(request) :
 
 @login_required
 def profil(request):
+    # Recuperation des teams dont l'user fait parti
+    is_in = (UserTeam.objects.filter(user=request.user).select_related("team"))
+    teams = [team_is_in.team for team_is_in in is_in]
     context = {
         "nb_collections": CollectionPlasmids.objects.filter(owner=request.user).count(),
         "nb_correspondances": Correspondance.objects.filter(owner=request.user).count(),
         "nb_templates": Template.objects.filter(owner=request.user).count(),
         "nb_campagnes": Campagne.objects.filter(owner=request.user).count(),
+        "teams" : teams
     }
     return render(request, "connexion/profil.html", context)
 
@@ -117,6 +121,13 @@ def create_team(request):
                 team.set_password(form.cleaned_data["password"])
                 team.save()
                 messages.success(request, "Équipe créée avec succès !")
+
+                # rejoint automatiquement l'équipe
+                membership, created = UserTeam.objects.get_or_create(
+                    user=request.user,
+                    team=team
+                )
+                
                 return redirect("connexion-profil")
 
     else:

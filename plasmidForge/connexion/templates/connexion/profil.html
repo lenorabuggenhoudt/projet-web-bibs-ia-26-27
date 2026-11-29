@@ -58,7 +58,10 @@
   </div>
 
   <div class="perso-panel">
-    <h2>Equipe</h2>
+    <h2>Equipes</h2>
+    {% for team in teams %}
+    <p>Equipe : {{ team.name_team }}, Chef d'équipe : {{ team.leader }}</p>
+    {% endfor %}
     <form action="{% url 'create_team' %}" method="post">
       {% csrf_token %}
       <button type="submit" class="perso-btn ghost">Créer une équipe</button>
