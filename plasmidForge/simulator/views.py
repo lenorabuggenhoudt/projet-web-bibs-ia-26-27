@@ -1041,7 +1041,9 @@ def see_campagnes(request) :
     visible_campagnes = []
     for c in Campagne.objects.all() :
         if check_visibility(c, request.user) :
-            visible_campagnes.append(c)
+            res = get_campagne_results(c) 
+            visible_campagnes.append((c ,res))
+
     context['campagnes'] = visible_campagnes
     return render(request, 'simulator/see_campagnes.html', context)
 
