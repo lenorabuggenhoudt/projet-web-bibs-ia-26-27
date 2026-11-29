@@ -156,39 +156,22 @@ def join_team(request):
             ]
 
             if len(matching_teams) == 0:
-                messages.error(
-                    request,
-                    "Nom d'équipe ou mot de passe incorrect."
-                )
+                messages.error(request, "Nom d'équipe ou mot de passe incorrect.")
 
             elif len(matching_teams) > 1:
-                messages.error(
-                    request,
-                    "Plusieurs équipes correspondent. Contactez leur responsable."
-                )
-
+                messages.error(request, "Plusieurs équipes correspondent. Contactez leur responsable.")
             else:
                 team = matching_teams[0]
-
                 # Add user to the team if not already a member
                 membership, created = UserTeam.objects.get_or_create(
                     user=request.user,
                     team=team
                 )
-
                 if created:
-                    messages.success(
-                        request,
-                        f"Vous avez rejoint l'équipe {team.name_team} !"
-                    )
+                    messages.success(request,f"Vous avez rejoint l'équipe {team.name_team} !")
                 else:
-                    messages.info(
-                        request,
-                        "Vous êtes déjà membre de cette équipe."
-                    )
-
+                    messages.info(request,"Vous êtes déjà membre de cette équipe.")
                 return redirect("connexion-profil")
-
     else:
         form = TeamJoinForm()
 
