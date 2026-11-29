@@ -1,0 +1,47 @@
+{% extends "base.html" %}
+
+{% block title %}Créer une équipe - PlasmidForge{% endblock %}
+
+{% block content %}
+
+<div class="perso-container">
+
+    <h1>Créer une équipe</h1>
+
+    <p>
+        Créez votre équipe et invitez d'autres utilisateurs à la rejoindre en leur transmettant le nom de l'équipe et son mot de passe.
+    </p>
+
+    <form method="POST">
+        {% csrf_token %}
+
+        <p>
+            <label for="{{ form.name_team.id_for_label }}">
+                Nom de l'équipe
+            </label>
+            {{ form.name_team }}
+            {{ form.name_team.errors }}
+        </p>
+
+        <p>
+            <label for="{{ form.password.id_for_label }}">
+                Mot de passe
+            </label>
+            {{ form.password }}
+            {{ form.password.errors }}
+        </p>
+
+        <button type="submit">
+            Créer mon équipe
+        </button>
+
+    </form>
+
+    <a href="{% url 'connexion-profil' %}">
+        Retour au profil
+    </a>
+
+</div>
+
+{% endblock %}
+```

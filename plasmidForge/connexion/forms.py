@@ -1,6 +1,7 @@
 from django.contrib.auth.forms import UserCreationForm
 from django import forms
 import connexion.models as models
+from .models import User, Team
 
 # Create your views here.
 class CustomUserCreationForm(UserCreationForm):    # add additional fields
@@ -23,5 +24,37 @@ class CustomUserCreationForm(UserCreationForm):    # add additional fields
         if commit:
             user.save()
         return user
-        
+
+# --------- Option : team -----------
+# Formulaire pour créer une team
+
+class TeamCreationForm(forms.ModelForm):
+
+    name_team = forms.CharField(
+        label="Nom de l'équipe",
+        max_length=50
+    )
+
+    password = forms.CharField(
+        label="Mot de passe de l'équipe",
+        widget=forms.PasswordInput,
+        min_length=8,
+        help_text="Le mot de passe doit contenir au moins 8 caractères."
+    )
+
+    class Meta:
+        model = Team
+        fields = ["name_team", "password"]
+
+# Formulaire pour joindre une team
+class TeamJoinForm(forms.Form):
+    name_team = forms.CharField(
+        max_length=50,
+        label="Nom de l'équipe"
+    )
+
+    password = forms.CharField(
+        widget=forms.PasswordInput,
+        label="Mot de passe"
+    )
     

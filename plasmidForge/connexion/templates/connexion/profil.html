@@ -56,4 +56,18 @@
       <button type="submit" class="perso-btn ghost">Se déconnecter</button>
     </form>
   </div>
+
+  <div class="perso-panel">
+    <h2>Equipe</h2>
+    <form action="{% url 'create_team' %}" method="post">
+      {% csrf_token %}
+      <button type="submit" class="perso-btn ghost">Créer une équipe</button>
+    </form>
+    <form action="{% url 'join_team' %}" method="post">
+      {% csrf_token %}
+      <button type="submit" class="perso-btn ghost">Rejoindre une équipe</button>
+    </form>
+  </div>
+
+
 {% endblock %}
