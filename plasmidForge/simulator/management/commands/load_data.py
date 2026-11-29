@@ -60,7 +60,7 @@ class Command(BaseCommand):
             return
         # ----
 
-        def import_plamids(folder, visu=False) :
+        def import_plasmids(folder, visu=False) :
             """ 
             Importe tous les plasmids (fichiers genbank) du dossier entré en paramètres. 
             Les plasmids sont ajoutés au model Plasmids
@@ -99,11 +99,11 @@ class Command(BaseCommand):
         # -----
 
 
-        def import_correspondance(folder, name) :
+        def import_correspondance(folder, name, visu=False) :
             """ 
             Importe toutes les correspondances (fichiers contenant *mapping*) dans le dossier donné en paramètres. 
             Elles sont ajoutées au model Correspondances
-            input : Folder (Path), name (str) nom de la correspondance
+            input : Folder (Path), name (str) nom de la correspondance, visu indique la visibilité de l'instance
             output : Liste des paths des fichiers de correspondances conservés (normalement unique)
             """
             # Liste des paths des fichiers de correspondances conservés
@@ -129,7 +129,7 @@ class Command(BaseCommand):
                         # création de l'instance
                         correspondance = Correspondance(
                             owner=owner,
-                            is_public=True,
+                            is_public=visu,
                             name= name,
                         )
                         # importation du fichier
@@ -175,10 +175,11 @@ class Command(BaseCommand):
 
         # ---
 
-        def import_collections(folder, zipped=False) :
+        def import_collections(folder, zipped=False, visu=False) :
             """
             Importe la collection de plasmids correspondant au dossier donné en paramètres
             (Le parametre zip indique si le dossier en input est un zip ou non)
+            (Le paramètre visu indique la visibilité de l'instance)
             Ajout dans le modèle Collection
             Renvoye le nom de la collection
             """
@@ -190,14 +191,10 @@ class Command(BaseCommand):
                 self.stdout.write(f"Déjà importée : {folder.name}")
                 return CollectionPlasmids.objects.get(name=collection_name).name
 
-            # Ici pour les données dans data_web, nous décidons que toutes les collections sont privées
-            # sauf les collections pYS et pYTK
-            visu = ((collection_name=="pYS") or (collection_name=="pYTK"))
-
             # si le dossier n'est pas un .zip
             if not zipped :
                 # on importe les plasmids de la collection et on récupére la liste de leurs id 
-                list_id_plasmids_in = import_plamids(Path("../data_web/" + folder.name), visu)
+                list_id_plasmids_in = import_plasmids(Path("../data_web/" + folder.name), visu=visu)
                 # on créer un dossier zip de la collection
                 shutil.make_archive(  format='zip', root_dir="../data_web/" + folder.name, base_name="../plasmidForge/collections/" + folder.name)
                 zip_path = "../plasmidForge/collections/" + folder.name +".zip"
@@ -212,7 +209,7 @@ class Command(BaseCommand):
                     with ZipFile(zip_path) as z:
                         z.extractall(extract_dir)
                     # on importe les plasmids de la collection et on récupére la liste de leurs id 
-                    list_id_plasmids_in = import_plamids(extract_dir)
+                    list_id_plasmids_in = import_plasmids(extract_dir, visu=visu)
                     # delete folder temporaire :
                     shutil.rmtree(extract_dir, ignore_errors=True)
 
@@ -239,17 +236,20 @@ class Command(BaseCommand):
             
         # ---
 
-        def import_templates(folder) :
+        def import_templates(folder, visu=False) :
             """ 
-            Import all the templates files (called *mapping*) from the folder given in parameter. 
-            Add them to the Tempaltes model
+            Importe le template d'une campagne stocké dans le dossier donné en paramètres (fichier *Campaign*)
+            (Le paramètres visu indique la visibilité de l'instance)
+            Ajout dans le modèle Template
+            Renvoye le nom de la campagne et le nom du template
             """
-            
+            # récupération du fichier
             for file in folder.glob("Campaign*"):
-                template_name = file.name
+                # Template name est le nom du fichier
+                template_name = file.stem
                 name_campagne = file.stem
                 try:
-                    # Check if already imported
+                    # Vérifie si est déjà dans modèle Template
                     existing = Template.objects.filter(
                         owner=owner,
                         name=template_name
@@ -259,13 +259,13 @@ class Command(BaseCommand):
                         self.stdout.write(f"Déjà importé : {file.name}")
                         continue
 
-                    # Import the CSV file
+                    # Importe le fichier
                     with open(file, "rb") as cor_file:
-                        
+                        # création de l'instance
                         template = Template(
                             owner=owner,
-                            is_public=True,
-                            name = file.name,
+                            is_public=visu,
+                            name = template_name,
                         )
                         template.file_csv.save(
                             file.name,
@@ -283,17 +283,22 @@ class Command(BaseCommand):
 
         # ---
 
-        def import_primers(folder, name_campagne) :
+        def import_primers(folder, name_campagne, visu=False) :
             """ 
-            Import all the primers files (called *primer*) from the folder given in parameter. 
-            Add them to the Primers model
+            Importe tous les primers (fichiers *primer*) dans le dossier donné en paramètres
+            Ajout au modèle Primers
+            Le paramètre visu indique la visibilité du primer (si il existe)
+            On décide que pour les données data_web, le nom du primer est celui de la campagne
+            Etant optionnel, on renvoye si le fichier primer existe (dans le dossier) et son nom
             """
             primer_name = name_campagne
             exist = False
+
+            # On aprcourt les fichiers primers, normalement un par dossier
             for file in folder.glob("*primer*.csv"):
-                exist = True
+                exist = True # si un tel fichier existe alors le primer existe
                 try:
-                    # Check if already imported
+                    # Vérification de l'existence du primers dans le modèle Primers
                     existing = Primers.objects.filter(
                         owner=owner,
                         name=primer_name
@@ -303,12 +308,12 @@ class Command(BaseCommand):
                         self.stdout.write(f"Déjà importé : {primer_name}")
                         continue
 
-                    # Import the CSV file
+                    # Importation du fichier
                     with open(file, "rb") as cor_file:
                         
                         primer = Primers(
                             owner=owner,
-                            is_public=True,
+                            is_public=visu,
                             name = primer_name,
                         )
                         primer.file_csv.save(
@@ -327,17 +332,20 @@ class Command(BaseCommand):
 
         # ---
 
-        def import_concentrations(folder, name_campagne) :
+        def import_concentrations(folder, name_campagne, visu=False) :
             """ 
-            Import all the concentrations files (called *concentration_updated*) from the folder given in parameter. 
-            Add them to the Concentrations model
+            Importe tous les fichiers de fichiers de concentrations (nommés *concentration_updated*) du dossieur en paramètres
+            Ajout dans le modèle Concentrations
+            Le paramètre visu indique la visibilité de la concentration
+            On décide que pour les données data_web, le nom de la concentration est celui de la campagne
+            Etant optionnel, on renvoye si le fichier concentration existe (dans le dossier) et son nom
             """
             concentration_name = name_campagne
             exist = False
             for file in folder.glob("*concentrations_updated*"):
                 exist = True
                 try:
-                    # Check if already imported
+                    # Vérification si existe déjà dans Concentrations
                     existing = Concentrations.objects.filter(
                         owner=owner,
                         name=concentration_name
@@ -347,12 +355,12 @@ class Command(BaseCommand):
                         self.stdout.write(f"Déjà importé : {concentration_name}")
                         continue
 
-                    # Import the CSV file
+                    # Importe le fichier
                     with open(file, "rb") as cor_file:
-                        
+                        # Création de l'instance
                         concentration = Concentrations(
                             owner=owner,
-                            is_public=True,
+                            is_public=visu,
                             name = concentration_name,
                         )
                         concentration.file_csv.save(
@@ -371,14 +379,20 @@ class Command(BaseCommand):
 
         # ---
 
-        def import_campaign(f) :
-            nom_campagne, nom_template = import_templates(f)
-            primer_exist, primer_name = import_primers(f, name_campagne=nom_campagne)
-            concentration_exist, concentration_name = import_concentrations(f, name_campagne = nom_campagne)
+        def import_campaign(f, visu=False) :
+            """
+            Input : dossier f (Path), visu indiquant la visibilité de la campagne
+            Returns : Créer l'instance Campagne (et ses élements), ne renvoie rien 
+            """
+            # On ajoute aux modèles les élements composants la campagne
+            nom_campagne, nom_template = import_templates(f, visu=visu)
+            primer_exist, primer_name = import_primers(f, name_campagne=nom_campagne, visu=visu)
+            concentration_exist, concentration_name = import_concentrations(f, name_campagne = nom_campagne, visu=visu)
             
-            mapping = import_correspondance(f, name = nom_campagne)
-            collection_name = import_collections(f, zipped=True)
+            mapping = import_correspondance(f, name = nom_campagne, visu=visu)
+            collection_name = import_collections(f, zipped=True, visu =visu)
 
+            # On vérifie si l'instance existe
             existing = Campagne.objects.filter(
                 owner=owner,
                 name=nom_campagne,
@@ -391,7 +405,8 @@ class Command(BaseCommand):
             template = Template.objects.filter(name=nom_template).first()
             collection = CollectionPlasmids.objects.filter(name=collection_name).first()
             correspondance = Correspondance.objects.filter(name=nom_campagne).first()
-            # selon les options
+            
+            # Selon les options, on créer l'instance
             if concentration_exist :
                 concentration = Concentrations.objects.filter(name=concentration_name).first()
                 if primer_exist :
@@ -404,12 +419,11 @@ class Command(BaseCommand):
                         "correspondance" : correspondance,
                         "concentration" : concentration, 
                         "primer" : primer,
-                        #"enzyme" : "", # à changer
                         "owner" : owner,
-                        "is_public" : True},
+                        "is_public" : visu},
                     )
                     self.stdout.write(
-                        self.style.SUCCESS(f"Importé")) 
+                        self.style.SUCCESS(f"Importée : {nom_campagne}")) 
                 else : 
                     campagne = Campagne.objects.update_or_create(
                             name = nom_campagne,
@@ -418,12 +432,11 @@ class Command(BaseCommand):
                             "collection" : collection,
                             "correspondance" : correspondance,
                             "concentration" : concentration, 
-                            #"enzyme" : "", # à changer
                             "owner" : owner,
-                            "is_public" : True},
+                            "is_public" : visu},
                     )
                     self.stdout.write(
-                        self.style.SUCCESS(f"Importé"))
+                        self.style.SUCCESS(f"Importée : {nom_campagne}"))
             else :
                 if primer_exist :
                     primer = Primers.objects.filter(name=primer_name).first()
@@ -434,12 +447,11 @@ class Command(BaseCommand):
                         "collection" : collection,
                         "correspondance" : correspondance,
                         "primer" : primer,
-                        #"enzyme" : "", # à changer
                         "owner" : owner,
-                        "is_public" : True},
+                        "is_public" : visu},
                     )
                     self.stdout.write(
-                        self.style.SUCCESS(f"Importé : {nom_template}"))
+                        self.style.SUCCESS(f"Importée : {nom_campagne}"))
                 else :
                     campagne = Campagne.objects.update_or_create(
                             name = nom_campagne,
@@ -447,12 +459,11 @@ class Command(BaseCommand):
                             "template" : template,
                             "collection" : collection,
                             "correspondance" : correspondance,
-                            #"enzyme" : "", # à changer
                             "owner" : owner,
-                            "is_public" : True},
+                            "is_public" : visu},
                     )
                     self.stdout.write(
-                        self.style.SUCCESS(f"Importé : {nom_template}"))
+                        self.style.SUCCESS(f"Importée : {nom_campagne}"))
 
             
 
@@ -467,14 +478,16 @@ class Command(BaseCommand):
 
         # Charge toutes les collections (dossiers p*)
         for f in ["pMISC", "pMYTK", "pYS", "pYTK" ] :
-           import_collections(Path(current_dir + f))
+            visu = f in ["pYS", "pYTK"]
+            import_collections(Path(current_dir + f), visu=visu)
            
-        # Charge tous les plasmids individuels (dossier all)
-        import_plamids(Path(current_dir + "all"))
 
         # Charge toutes les campagnes (dossiers assembly*)
         for f in ["Simple_assembly", "Typed_assembly"] :
-           import_campaign(Path(current_dir + f))
+           import_campaign(Path(current_dir + f), visu = (f =='Simple_assembly'))
+
+        # Charge tous les plasmids individuels (dossier all)
+        import_plasmids(Path(current_dir + "all"))
         
 
 
