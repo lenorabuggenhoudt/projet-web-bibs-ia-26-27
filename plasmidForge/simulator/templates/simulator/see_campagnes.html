@@ -48,10 +48,13 @@
         <td class="mono"><a href="download/correspondance/{{ camp.correspondance.id }}">{{ camp.correspondance.name }} </a></td>
 
         <td class="mono"><a href="details/campagne/{{ camp.id }}"> Détails </a></td>
-        
+
         {% if res %}
-         <a class="perso-btn" href="{{ res.file_res.url }}" download> Résultats </a>
+            <td class="mono"><a class="perso-btn" href="{{ res.file_res.url }}" download> Résultats </a></td>
+        {% else %}
+            <td class="mono">{{ '' }}</td>
         {% endif %}
+
         <td><a href="download/campagne/{{ camp.id }}">Télécharger</a></td>
       </tr>
       {% empty %}
