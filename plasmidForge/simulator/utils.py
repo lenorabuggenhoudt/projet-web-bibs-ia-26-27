@@ -209,3 +209,10 @@ def get_user_same_team(user) :
     return User.objects.filter(
         userteam__team__userteam__user=user
     ).exclude(pk=user.pk).distinct()
+
+
+# -----------------------------------------------------------------------------------
+
+
+def get_campagne_results(campagne):
+    return Resultats.objects.filter(campagne=campagne).first()
