@@ -425,8 +425,8 @@ def see_simulate_campagne(request) :
 def see_results(request, name_campaign):
     campagne = get_object_or_404(Campagne, name=name_campaign)
     # Campagne privée : visible seulement par son propriétaire
-    if check_visibility(campagne, request.user):
-        raise Http404("Campagne introuvable")
+    if not check_visibility(campagne, request.user):
+        raise Http404("Campagne non accessible")
     resultats = Resultats.objects.filter(campagne=campagne).first()
     return render(request, "simulator/see_results.html",
                   {"campagne": campagne, "resultats": resultats})
