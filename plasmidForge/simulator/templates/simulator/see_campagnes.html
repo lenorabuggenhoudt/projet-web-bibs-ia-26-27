@@ -22,12 +22,13 @@
         <th>Template</th>
         <th>Correspondance</th>
         <th>Détails</th>
+        <th>Résultats</th>
         <th></th>
       </tr>
     </thead>
     <tbody>
 
-      {% for camp in campagnes %}
+      {% for camp, res in campagnes %}
       <tr>
         <td class="mono">{{ camp.name }}</td>
         <td>
@@ -47,6 +48,12 @@
         <td class="mono"><a href="download/correspondance/{{ camp.correspondance.id }}">{{ camp.correspondance.name }} </a></td>
 
         <td class="mono"><a href="details/campagne/{{ camp.id }}"> Détails </a></td>
+
+        {% if res %}
+            <td class="mono"><a class="perso-btn" href="{{ res.file_res.url }}" download> Résultats </a></td>
+        {% else %}
+            <td class="mono">{{ '' }}</td>
+        {% endif %}
 
         <td><a href="download/campagne/{{ camp.id }}">Télécharger</a></td>
       </tr>

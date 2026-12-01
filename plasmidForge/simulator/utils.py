@@ -6,7 +6,7 @@ import tempfile
 import zipfile
 from pathlib import Path
 from django.core.files import File
-from .models import Resultats, DEFAULT_MASS_CONCENTRATION
+from .models import User, Resultats, DEFAULT_MASS_CONCENTRATION
 import os
 import insillyclo.data_source
 import insillyclo.observer
@@ -150,7 +150,7 @@ def run_simulation_anonyme(name, template_file, file_corresp, archive_seq,
         return zip_path.name, zip_path.read_bytes()
 
 def check_visibility(object, user) :
-    return ( object.is_public or (object.owner == user) )
+    return ( object.is_public or (object.owner == user) or (object.owner in get_user_same_team(user)))
 
 
 
@@ -203,3 +203,16 @@ def create_campagne_zip(campagne):
     return temp_file
 
 
+# -------------------------------- Option Team --------------------------------------
+def get_user_same_team(user) :
+    """ Renvoie tous les utilisateurs étant dans une équipe où user est"""
+    return User.objects.filter(
+        userteam__team__userteam__user=user
+    ).exclude(pk=user.pk).distinct()
+
+
+# -----------------------------------------------------------------------------------
+
+
+def get_campagne_results(campagne):
+    return Resultats.objects.filter(campagne=campagne).first()

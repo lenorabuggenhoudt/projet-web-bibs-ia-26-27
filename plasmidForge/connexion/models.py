@@ -1,6 +1,10 @@
 from django.contrib.auth.models import AbstractBaseUser, BaseUserManager, PermissionsMixin
 from django.db import models
 from django.conf import settings
+from django.contrib.auth.hashers import make_password, check_password
+
+# On se base sur le User de Django et on le modifie pour mettre en PK l'email
+
 
 class UserManager(BaseUserManager):
     def create_user(self, email, password=None, **extra_fields):
@@ -33,11 +37,37 @@ class User(AbstractBaseUser, PermissionsMixin):
     def __str__(self):
         return f"{self.first_name} {self.last_name}"
 
-class Team(models.Model) :
+# ------------------------------ Option : Team -------------------------------------
+# N'hérite pas de l'User de base de Django donc façon de gérer les mdp un peu différente
+class Team(models.Model):
     name_team = models.CharField(max_length=50)
-    leader = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE)
+    leader = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.CASCADE,
+        related_name="led_teams"
+    )
+    password = models.CharField(max_length=128)
+
+    # gestion du password, sera conservé hashed
+    def set_password(self, raw_password):
+        self.password = make_password(raw_password)
+
+    def check_password(self, raw_password):
+        return check_password(raw_password, self.password)
+
+    def __str__(self):
+        return self.name_team
+
+    # gestion règles d'unicité
+    class Meta:
+        constraints = [
+            models.UniqueConstraint(
+                fields=["name_team", "leader"],
+                name="unique_team_name_per_leader"
+            )
+        ]
 
 class UserTeam(models.Model) :
-    name_team = models.ForeignKey(Team, on_delete=models.CASCADE)
+    team = models.ForeignKey(Team, on_delete=models.CASCADE)
     user = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE)
-    pk = models.CompositePrimaryKey("user", "name_team")
+    pk = models.CompositePrimaryKey("user", "team")

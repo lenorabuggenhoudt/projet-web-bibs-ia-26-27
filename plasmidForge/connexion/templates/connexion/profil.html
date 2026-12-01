@@ -56,4 +56,69 @@
       <button type="submit" class="perso-btn ghost">Se déconnecter</button>
     </form>
   </div>
+
+
+<div class="perso-panel">
+  <h2>Mes équipes</h2>
+
+  <p class="intro-page">
+    Retrouvez les équipes auxquelles vous appartenez et leurs responsables.
+  </p>
+
+  <table class="perso-table">
+    <thead>
+      <tr>
+        <th>Nom de l'équipe</th>
+        <th>Chef d'équipe</th>
+        <th>Statut</th>
+      </tr>
+    </thead>
+
+    <tbody>
+      {% for team in teams %}
+      <tr>
+        <td>
+          <strong>{{ team.name_team }}</strong>
+        </td>
+
+        <td>{{ team.leader }}</td>
+
+        <td>
+          {% if team.leader == user %}
+            <span class="perso-badge">Chef d'équipe</span>
+          {% else %}
+            <span class="perso-badge prive">Membre</span>
+          {% endif %}
+        </td>
+      </tr>
+
+      {% empty %}
+      <tr>
+        <td colspan="3">
+          Aucune équipe pour le moment.
+        </td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+
+  <div class="perso-actions">
+    <form action="{% url 'create_team' %}" method="post">
+      {% csrf_token %}
+      <button type="submit" class="perso-btn">
+        Créer une équipe
+      </button>
+    </form>
+
+    <form action="{% url 'join_team' %}" method="post">
+      {% csrf_token %}
+      <button type="submit" class="perso-btn ghost">
+        Rejoindre une équipe
+      </button>
+    </form>
+  </div>
+</div>
+
+
+
 {% endblock %}

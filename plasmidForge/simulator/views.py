@@ -26,9 +26,12 @@ def home(request):
     return render(request, "simulator/home_simulator.html", {})
 
 def see_public_campagne_template(request) :
+    list_of_users = get_user_same_team(request.user)
+    print("LISTE USERS : ", list_of_users)
     visibles = Q(is_public=True)
     if request.user.is_authenticated :
         visibles |= Q(owner=request.user)
+        visibles |= Q(owner__in=get_user_same_team(request.user))
 
     templates = Template.objects.filter(visibles)
 
@@ -51,6 +54,8 @@ def see_plasmid(request):
     visibles = Q(is_public=True)
     if request.user.is_authenticated:
         visibles |= Q(collectionplasmids__owner=request.user)  # all the palsmids in a collection owned by the user
+        visibles |= Q(collectionplasmids__owner__in=get_user_same_team(request.user))
+
     plasmides = Plasmid.objects.filter(visibles).distinct()
 
     form = RecherchePlasmidForm(request.GET or None)
@@ -119,7 +124,8 @@ def _plasmids_in_zip(uploaded_zip):
 def see_correspondances(request) :
     visibles = Q(is_public=True)
     if request.user.is_authenticated:
-        visibles |= Q(owner=request.user)
+        visibles |= Q(owner=request.user) 
+        visibles |= Q(owner__in=get_user_same_team(request.user))
 
     correspondances = Correspondance.objects.filter(visibles)
     correspondances = correspondances.select_related("owner")
@@ -293,8 +299,8 @@ def see_simulate_campagne(request) :
 def see_results(request, name_campaign):
     campagne = get_object_or_404(Campagne, name=name_campaign)
     # Campagne privée : visible seulement par son propriétaire
-    if not campagne.is_public and campagne.owner != request.user:
-        raise Http404("Campagne introuvable")
+    if not check_visibility(campagne, request.user):
+        raise Http404("Campagne non accessible")
     resultats = Resultats.objects.filter(campagne=campagne).first()
     return render(request, "simulator/see_results.html",
                   {"campagne": campagne, "resultats": resultats})
@@ -305,6 +311,7 @@ def see_collections_plasmids(request):
     visibles = Q(is_public=True)
     if request.user.is_authenticated:
         visibles |= Q(owner=request.user)
+        visibles |= Q(owner__in=get_user_same_team(request.user))
 
     collections = CollectionPlasmids.objects.filter(visibles)
     collections = collections.select_related("owner")
@@ -328,7 +335,7 @@ def extraction(request) :
     # collections
     collections = CollectionPlasmids.objects.all()
     if request.user.is_authenticated:
-        visible_collections = [c for c in collections if (c.is_public or c.owner == request.user)]
+        visible_collections = [c for c in collections if (c.is_public or c.owner == request.user or c.owner in get_user_same_team(request.user))]
     else:
         visible_collections = [c for c in collections if c.is_public]
     
@@ -339,7 +346,7 @@ def extraction(request) :
     plasmides = Plasmid.objects.all()
     nom_plasmids = [p for p in plasmides]
     if request.user.is_authenticated :
-        visible_plasmids = [p for p in plasmides if (p.is_public or p.collectionplasmids__owner == request.user)] # à vérifier
+        visible_plasmids = [p for p in plasmides if (p.is_public or p.collectionplasmids__owner == request.user or p.collectionplasmids__owner in get_user_same_team(request.user) )] # à vérifier
     else :
         visible_plasmids = [p for p in plasmides if p.is_public]
 
@@ -348,7 +355,7 @@ def extraction(request) :
     # correspondances
     correspondances = Correspondance.objects.all()
     if request.user.is_authenticated:
-        visible_correspondances = [c for c in correspondances if (c.is_public or c.owner == request.user)]
+        visible_correspondances = [c for c in correspondances if (c.is_public or c.owner == request.user or c.owner in get_user_same_team(request.user))]
     else:
         visible_correspondances = [c for c in correspondances if c.is_public]
     
@@ -357,7 +364,7 @@ def extraction(request) :
     # templates
     templates = Template.objects.all()
     if request.user.is_authenticated:
-        visible_templates = [c for c in templates if (c.is_public or c.owner == request.user)]
+        visible_templates = [c for c in templates if (c.is_public or c.owner == request.user or c.owner in get_user_same_team(request.user))]
     else:
         visible_templates = [c for c in templates if c.is_public]
     
@@ -366,7 +373,7 @@ def extraction(request) :
     # campagnes
     campagnes = Campagne.objects.all()
     if request.user.is_authenticated:
-        visible_campagnes = [c for c in campagnes if (c.is_public or c.owner == request.user)]
+        visible_campagnes = [c for c in campagnes if (c.is_public or c.owner == request.user or c.owner in get_user_same_team(request.user))]
     else:
         visible_campagnes = [c for c in campagnes if c.is_public]
     
@@ -380,7 +387,9 @@ def see_campagnes(request) :
     visible_campagnes = []
     for c in Campagne.objects.all() :
         if check_visibility(c, request.user) :
-            visible_campagnes.append(c)
+            res = get_campagne_results(c) 
+            visible_campagnes.append((c ,res))
+
     context['campagnes'] = visible_campagnes
     return render(request, 'simulator/see_campagnes.html', context)
 
