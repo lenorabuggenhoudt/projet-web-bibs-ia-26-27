@@ -17,8 +17,8 @@ import io
 import csv
 from django.core.files.base import ContentFile
 from django.core.files import File
-from .models import Campagne, CollectionPlasmids, Correspondance, Primers, Resultats, Template, DEFAULT_MASS_CONCENTRATION
-from .utils import is_genbank_member, run_simulation, run_simulation_anonyme
+from .models import *
+from .utils import *
 from .recherche import RecherchePlasmidForm
 from django.core.paginator import Paginator
 
@@ -34,9 +34,12 @@ def home(request):
     return render(request, "simulator/home_simulator.html", {})
 
 def see_public_campagne_template(request) :
+    list_of_users = get_user_same_team(request.user)
+    print("LISTE USERS : ", list_of_users)
     visibles = Q(is_public=True)
     if request.user.is_authenticated :
         visibles |= Q(owner=request.user)
+        visibles |= Q(owner__in=get_user_same_team(request.user))
 
     templates = Template.objects.filter(visibles)
 
@@ -63,7 +66,7 @@ def download_template(request, template_id) :
     if not template.is_public:
         if not request.user.is_authenticated:
             raise Http404("Template not found")
-        if template.owner != request.user :
+        if template.owner != request.user and (template.owner not in get_user_same_team(request.user)) :
             raise Http404("Template not found")
 
     if not template.file_csv:
@@ -75,11 +78,51 @@ def download_template(request, template_id) :
         filename=Path(template.file_csv.name).name
     )
 
+def download_primer(request, primer_id) :
+    
+    primer = get_object_or_404(
+        Primers,
+        id=primer_id
+    )
+    # Check droits d'accès
+    if not check_visibility(primer, request.user) :
+        raise Http404("Primer not found")
+
+    if not primer.file_csv:
+        raise Http404("Primer file not found")
+
+    return FileResponse(
+        primer.file_csv.open("rb"),
+        as_attachment=True,
+        filename=Path(primer.file_csv.name).name
+    )
+
+def download_concentration(request, concentration_id) :
+    
+    concentration = get_object_or_404(
+        Concentrations,
+        id=concentration_id
+    )
+    # Check droits d'accès
+    if not check_visibility(concentration, request.user) :
+        raise Http404("Concentration not found")
+
+    if not concentration.file_csv:
+        raise Http404("Concentration file not found")
+
+    return FileResponse(
+        concentration.file_csv.open("rb"),
+        as_attachment=True,
+        filename=Path(concentration.file_csv.name).name
+    )
+
 def see_plasmid(request):
     # Un plasmide est visible s'il est public, ou s'il appartient à l'utilisatrice connectée
     visibles = Q(is_public=True)
     if request.user.is_authenticated:
         visibles |= Q(collectionplasmids__owner=request.user)  # all the palsmids in a collection owned by the user
+        visibles |= Q(collectionplasmids__owner__in=get_user_same_team(request.user))
+
     plasmides = Plasmid.objects.filter(visibles).distinct()
 
     form = RecherchePlasmidForm(request.GET or None)
@@ -153,7 +196,7 @@ def download_plasmid(request, plasmid_id) :
     if not plasmid.is_public:
         if not request.user.is_authenticated:
             raise Http404("Plasmid not found")
-        if plasmid.collectionplasmids__owner != request.user :
+        if ( plasmid.collectionplasmids__owner != request.user and plasmid.collectionplasmids__owner not in get_user_same_team(request.user) ) :
             raise Http404("Plasmid not found")
 
 
@@ -172,7 +215,7 @@ def download_selection_plasmids(request):
 
     # obliger pour qu'on télécharge bien ceux aux quelles on a acces
     if request.user.is_authenticated:
-        visibles = Q(is_public=True) | Q(collectionplasmids__owner=request.user)
+        visibles = Q(is_public=True) | Q(collectionplasmids__owner=request.user) | Q(collectionplasmids__owner__in=get_user_same_team(request.user))
     else:
         visibles = Q(is_public=True)
 
@@ -207,7 +250,8 @@ def download_selection_plasmids(request):
 def see_correspondances(request) :
     visibles = Q(is_public=True)
     if request.user.is_authenticated:
-        visibles |= Q(owner=request.user)
+        visibles |= Q(owner=request.user) 
+        visibles |= Q(owner__in=get_user_same_team(request.user))
 
     correspondances = Correspondance.objects.filter(visibles)
     correspondances = correspondances.select_related("owner")
@@ -381,8 +425,8 @@ def see_simulate_campagne(request) :
 def see_results(request, name_campaign):
     campagne = get_object_or_404(Campagne, name=name_campaign)
     # Campagne privée : visible seulement par son propriétaire
-    if not campagne.is_public and campagne.owner != request.user:
-        raise Http404("Campagne introuvable")
+    if not check_visibility(campagne, request.user):
+        raise Http404("Campagne non accessible")
     resultats = Resultats.objects.filter(campagne=campagne).first()
     return render(request, "simulator/see_results.html",
                   {"campagne": campagne, "resultats": resultats})
@@ -393,6 +437,7 @@ def see_collections_plasmids(request):
     visibles = Q(is_public=True)
     if request.user.is_authenticated:
         visibles |= Q(owner=request.user)
+        visibles |= Q(owner__in=get_user_same_team(request.user))
 
     collections = CollectionPlasmids.objects.filter(visibles)
     collections = collections.select_related("owner")
@@ -417,11 +462,8 @@ def download_collection(request, collection_id) :
         id=collection_id
     )
     # Check droits d'accès
-    if not collection.is_public:
-        if not request.user.is_authenticated:
-            raise Http404("Collection not found")
-        if collection.proprietaire != request.user :
-            raise Http404("Collection not found")
+    if not check_visibility(collection, request.user):
+        raise Http404("Collection not found")
 
     file_path = collection.path_zip
 
@@ -443,7 +485,7 @@ def download_correspondance(request, correspondance_id) :
     if not correspondance.is_public:
         if not request.user.is_authenticated:
             raise Http404("Collection not found")
-        if correspondance.proprietaire != request.user :
+        if correspondance.owner != request.user and (correspondance.owner not in get_user_same_team(request.user)) :
             raise Http404("Collection not found")
     
     if not correspondance.file_csv:
@@ -455,59 +497,14 @@ def download_correspondance(request, correspondance_id) :
         filename=Path(correspondance.file_csv.name).name
     )
 
-def download_campagne(request, campagne_id) :
-    campagne = get_object_or_404(
-        Campagne,
-        id=campagne_id
-    )
+def download_campagne(request, campagne_id):
 
-    if not campagne.is_public:
-        if not request.user.is_authenticated:
-            raise Http404("Campagne not found")
-        if campagne.owner != request.user:
-            raise Http404("Campagne not found")
+    campagne = get_object_or_404(Campagne, id=campagne_id)
 
-    # fichier ZIP temporaire
-    temp_file = tempfile.SpooledTemporaryFile(
-        max_size=10 * 1024 * 1024,
-        mode="w+b"
-    )
+    if not check_visibility(campagne, request.user):
+        raise Http404("Campagne not found")
 
-    with zipfile.ZipFile(temp_file, "w", zipfile.ZIP_DEFLATED) as zip_file:
-        template = campagne.template
-        if template.file_csv:
-            with template.file_csv.open("rb") as f:
-                zip_file.writestr(
-                    f"template/{Path(template.file_csv.name).name}",
-                    f.read()
-                )
-
-        collection = campagne.collection
-        if collection.path_zip and os.path.isfile(collection.path_zip):
-            zip_file.write(
-                collection.path_zip,
-                arcname=f"collection/{Path(collection.path_zip).name}"
-            )
-
-        info = f"""
-        Campagne : {campagne.name}
-        Owner : {campagne.owner.email}
-
-        Template : {template.name}
-        Collection : {collection.name}
-
-        Primer pair : {campagne.primer_pair}
-        Enzymes : {campagne.enzymes}
-        Default concentration : {campagne.default_concentration}
-
-        Concentration : {campagne.concentration}
-        Primer : {campagne.primer}
-        """
-
-        zip_file.writestr("campagne.txt", info)
-
-    temp_file.seek(0)
-
+    temp_file = create_campagne_zip(campagne)
     return FileResponse(
         temp_file,
         as_attachment=True,
@@ -515,13 +512,49 @@ def download_campagne(request, campagne_id) :
         content_type="application/zip"
     )
 
+def download_all_campagnes(request):
 
+    if request.user.is_authenticated:
+        campagnes = Campagne.objects.filter(
+            Q(is_public=True) | Q(owner=request.user) | Q(owner__in=get_user_same_team(request.user))
+        ).distinct()
+    else:
+        campagnes = Campagne.objects.filter(is_public=True)
+
+    temp_file = tempfile.SpooledTemporaryFile(
+        max_size=10 * 1024 * 1024,
+        mode="w+b"
+    )
+
+    with zipfile.ZipFile(temp_file, "w", zipfile.ZIP_DEFLATED) as zip_file:
+
+        for campagne in campagnes:
+
+            # Générer le ZIP individuel
+            campagne_zip = create_campagne_zip(campagne)
+
+            # Ajouter ce ZIP dans le ZIP global
+            zip_file.writestr(
+                f"{campagne.name}_{campagne.id}.zip",
+                campagne_zip.read()
+            )
+
+            campagne_zip.close()
+
+    temp_file.seek(0)
+
+    return FileResponse(
+        temp_file,
+        as_attachment=True,
+        filename="all_campagnes.zip",
+        content_type="application/zip"
+    )
 
 def download_all_collections(request):
     # public collections + private collections owned by the user
     if request.user.is_authenticated:
         collections = CollectionPlasmids.objects.filter(
-            Q(is_public=True) | Q(owner=request.user)
+            Q(is_public=True) | Q(owner=request.user) | Q(owner__in=get_user_same_team(request.user))
         )
     else:
         collections = CollectionPlasmids.objects.filter(is_public=True)
@@ -557,7 +590,7 @@ def download_all_plasmids(request):
     # permissions
     if request.user.is_authenticated:
         plasmids = Plasmid.objects.filter(
-            Q(is_public=True) | Q(collectionplasmids__owner=request.user)
+            Q(is_public=True) | Q(collectionplasmids__owner=request.user) | Q(collectionplasmids__owner__in=get_user_same_team(request.user))
         )
     else:
         plasmids = Plasmid.objects.filter(is_public=True)
@@ -590,7 +623,7 @@ def download_all_plasmids(request):
 def download_all_templates(request):
     if request.user.is_authenticated:
         templates = Template.objects.filter(
-            Q(is_public=True) | Q(owner=request.user)
+            Q(is_public=True) | Q(owner=request.user) | Q(owner__in=get_user_same_team(request.user))
         )
     else:
         templates = Template.objects.filter(is_public=True)
@@ -622,7 +655,7 @@ def download_all_templates(request):
 def download_all_correspondances(request):
     if request.user.is_authenticated:
         correspondances = Correspondance.objects.filter(
-            Q(is_public=True) | Q(owner=request.user)
+            Q(is_public=True) | Q(owner=request.user) | Q(owner__in=get_user_same_team(request.user))
         )
     else:
         correspondances = Correspondance.objects.filter(is_public=True)
@@ -659,7 +692,7 @@ def extraction(request) :
     # collections
     collections = CollectionPlasmids.objects.all()
     if request.user.is_authenticated:
-        visible_collections = [c for c in collections if (c.is_public or c.owner == request.user)]
+        visible_collections = [c for c in collections if (c.is_public or c.owner == request.user or c.owner in get_user_same_team(request.user))]
     else:
         visible_collections = [c for c in collections if c.is_public]
     
@@ -670,7 +703,7 @@ def extraction(request) :
     plasmides = Plasmid.objects.all()
     nom_plasmids = [p for p in plasmides]
     if request.user.is_authenticated :
-        visible_plasmids = [p for p in plasmides if (p.is_public or p.collectionplasmids__owner == request.user)] # à vérifier
+        visible_plasmids = [p for p in plasmides if (p.is_public or p.collectionplasmids__owner == request.user or p.collectionplasmids__owner in get_user_same_team(request.user) )] # à vérifier
     else :
         visible_plasmids = [p for p in plasmides if p.is_public]
 
@@ -679,7 +712,7 @@ def extraction(request) :
     # correspondances
     correspondances = Correspondance.objects.all()
     if request.user.is_authenticated:
-        visible_correspondances = [c for c in correspondances if (c.is_public or c.owner == request.user)]
+        visible_correspondances = [c for c in correspondances if (c.is_public or c.owner == request.user or c.owner in get_user_same_team(request.user))]
     else:
         visible_correspondances = [c for c in correspondances if c.is_public]
     
@@ -688,7 +721,7 @@ def extraction(request) :
     # templates
     templates = Template.objects.all()
     if request.user.is_authenticated:
-        visible_templates = [c for c in templates if (c.is_public or c.owner == request.user)]
+        visible_templates = [c for c in templates if (c.is_public or c.owner == request.user or c.owner in get_user_same_team(request.user))]
     else:
         visible_templates = [c for c in templates if c.is_public]
     
@@ -697,7 +730,7 @@ def extraction(request) :
     # campagnes
     campagnes = Campagne.objects.all()
     if request.user.is_authenticated:
-        visible_campagnes = [c for c in campagnes if (c.is_public or c.owner == request.user)]
+        visible_campagnes = [c for c in campagnes if (c.is_public or c.owner == request.user or c.owner in get_user_same_team(request.user))]
     else:
         visible_campagnes = [c for c in campagnes if c.is_public]
     
@@ -1001,3 +1034,28 @@ def upload_correspondance(request) :
             return error(f"Erreur pendant le televersement : {e}")
 
         return render(request, "simulator/upload_correspondance.html", {"televersement" : name})
+
+
+def see_campagnes(request) :
+    context = {}
+    visible_campagnes = []
+    for c in Campagne.objects.all() :
+        if check_visibility(c, request.user) :
+            res = get_campagne_results(c) 
+            visible_campagnes.append((c ,res))
+
+    context['campagnes'] = visible_campagnes
+    return render(request, 'simulator/see_campagnes.html', context)
+
+def details_campagne(request, campagne_id) :
+    campagne = get_object_or_404(
+        Campagne,
+        id=campagne_id
+    )
+
+    if not check_visibility(campagne, request.user):
+        raise Http404("Campagne not found")
+
+    context = {'campagne' : [campagne]}
+    return render(request, "simulator/details_campagne.html", context)
+    

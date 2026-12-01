@@ -4,10 +4,10 @@ import pathlib
 import shutil
 import tempfile
 import zipfile
-
+from pathlib import Path
 from django.core.files import File
-from .models import Resultats, DEFAULT_MASS_CONCENTRATION
-
+from .models import User, Resultats, DEFAULT_MASS_CONCENTRATION
+import os
 import insillyclo.data_source
 import insillyclo.observer
 import insillyclo.simulator
@@ -149,4 +149,70 @@ def run_simulation_anonyme(name, template_file, file_corresp, archive_seq,
                             primers_file=primers_file)
         return zip_path.name, zip_path.read_bytes()
 
+def check_visibility(object, user) :
+    return ( object.is_public or (object.owner == user) or (object.owner in get_user_same_team(user)))
 
+
+
+
+# download campagne
+def create_campagne_zip(campagne):
+
+    temp_file = tempfile.SpooledTemporaryFile(
+        max_size=10 * 1024 * 1024,
+        mode="w+b"
+    )
+
+    with zipfile.ZipFile(temp_file, "w", zipfile.ZIP_DEFLATED) as zip_file:
+
+        template = campagne.template
+
+        if template.file_csv:
+            with template.file_csv.open("rb") as f:
+                zip_file.writestr(
+                    f"template/{Path(template.file_csv.name).name}",
+                    f.read()
+                )
+
+        collection = campagne.collection
+
+        if collection.path_zip and os.path.isfile(collection.path_zip):
+            zip_file.write(
+                collection.path_zip,
+                arcname=f"collection/{Path(collection.path_zip).name}"
+            )
+
+        info = f"""
+                Campagne : {campagne.name}
+                Owner : {campagne.owner.email}
+
+                Template : {template.name}
+                Collection : {collection.name}
+
+                Primer pair : {campagne.primer_pair}
+                Enzymes : {campagne.enzymes}
+                Default concentration : {campagne.default_concentration}
+
+                Concentration : {campagne.concentration}
+                Primer : {campagne.primer}
+                """
+
+        zip_file.writestr("campagne.txt", info)
+
+    temp_file.seek(0)
+    return temp_file
+
+
+# -------------------------------- Option Team --------------------------------------
+def get_user_same_team(user) :
+    """ Renvoie tous les utilisateurs étant dans une équipe où user est"""
+    return User.objects.filter(
+        userteam__team__userteam__user=user
+    ).exclude(pk=user.pk).distinct()
+
+
+# -----------------------------------------------------------------------------------
+
+
+def get_campagne_results(campagne):
+    return Resultats.objects.filter(campagne=campagne).first()

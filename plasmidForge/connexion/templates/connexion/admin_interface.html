@@ -1,0 +1,56 @@
+{% extends "base.html" %}
+
+{% block title %}Interface administrateur - PlasmidForge{% endblock %}
+
+{% block content %}
+    <p class="label-haut">Compte</p>
+    <h1 class="perso-title">Interface administrateur</h1>
+    <p class="intro-page">Bienvenue dans l'interface d'administrateur de PlasmidForge.</p>
+
+    <table class="perso-table">
+        <thead>
+            <tr>
+                <th>Utilisatrice</th>
+                <th>Rôle</th>
+                <th>Dernière connexion</th>
+                <th>Action</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for u in users %}
+                <tr>
+                    <td class="mono">{{ u.email }}</td>
+                    <td>
+                        {% if u.is_superuser %}
+                        Administratrice
+                        {% else %}
+                        Utilisatrice
+                        {% endif %}
+                    </td>
+                    <td class="perso-meta">
+                        {% if u.last_login %}
+                        {{ u.last_login|date:"d/m/Y à H:i" }}
+                        {% else %}
+                        Jamais connectée
+                        {% endif %}
+                    </td>
+                <td>
+                    {% if request.user.is_superuser and u != request.user %}
+                    <form method="post" action="{% url 'connexion-change-role' %}" style="display:inline;">
+                        {% csrf_token %}
+                        <input type="hidden" name="user_pk" value="{{ u.pk }}">
+                        <button class="perso-btn" type="submit">
+                        {% if u.is_superuser %}
+                            Retirer administratrice
+                        {% else %}
+                            Passer administratrice
+                        {% endif %}
+                        </button>
+                    </form>
+                    {% endif %}
+                </td>
+                </tr>
+            {% endfor %}
+            </tbody>
+    </table>
+{% endblock %}
