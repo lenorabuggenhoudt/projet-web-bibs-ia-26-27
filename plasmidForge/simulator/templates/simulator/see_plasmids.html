@@ -9,8 +9,7 @@
   <h1 class="perso-title">Plasmides</h1>
 
   <form class="barre-recherche" method="get">
-    <input type="search" name="q" value="{{ form.q.value|default:'' }}"
-           placeholder="pYTK045" aria-label="Rechercher par identifiant">
+    <input type="search" name="q" value="{{ form.q.value|default:'' }}" placeholder="Venus" aria-label="Rechercher par nom de plasmide">
     <button type="submit" class="perso-btn">Rechercher</button>
 
         <details class="filtres" {% if form.motif.value or form.lg_min.value or form.lg_max.value or form.nom.value or form.types.value or form.sans_type.value %} open {% endif %}>
@@ -43,10 +42,10 @@
         </div>
 
         <div class="perso-field">
-          <label for="nom">Nom du plasmide</label>
-          <input type="text" id="nom" name="nom" value="{{ form.nom.value|default:'' }}" placeholder="Venus">
+          <label for="identifiant">Identifiant</label>
+          <input type="text" id="identifiant" name="identifiant" value="{{ form.identifiant.value|default:'' }}" placeholder="pYTK045">
           <p class="perso-help">Nom complet ou fragment, d'après les tables de correspondance.</p>
-          {{ form.nom.errors }}
+          {{ form.identifiant.errors }}
         </div>
 
         <div class="perso-field">
@@ -108,12 +107,13 @@
               Identifiant{% if tri == 'id' %} {% if sens == 'desc' %}&darr;{% else %}&uarr;{% endif %}{% endif %}
             </a>
           </th>
+          <th>Noms</th>
+          <th>Types</th>
           <th>
             <a href="?tri=visibilite&amp;sens={% if tri == 'visibilite' %}{{ sens_inverse }}{% else %}asc{% endif %}&amp;{{ criteres_url }}">
               Visibilité{% if tri == 'visibilite' %} {% if sens == 'desc' %}&darr;{% else %}&uarr;{% endif %}{% endif %}
             </a>
           </th>
-          <th>Types</th>
           <th class="num">
             <a href="?tri=longueur&amp;sens={% if tri == 'longueur' %}{{ sens_inverse }}{% else %}asc{% endif %}&amp;{{ criteres_url }}">
               Longueur{% if tri == 'longueur' %} {% if sens == 'desc' %}&darr;{% else %}&uarr;{% endif %}{% endif %}
@@ -129,14 +129,17 @@
           </td>
           <td class="mono">{{ plasmid.id_plasmid }}</td>
           <td>
+            {% for nom in plasmid.noms %}{{ nom }}{% if not forloop.last %}, {% endif %}{% empty %}<span class="perso-meta">—</span>{% endfor %}
+          </td>
+          <td>
+            {% for type_moclo in plasmid.types_moclo %}<span class="mono">{{ type_moclo }}</span> {% empty %}<span class="perso-meta">—</span>{% endfor %}
+          </td>
+          <td>
             {% if plasmid.is_public %}
               <span class="perso-badge">publique</span>
             {% else %}
               <span class="perso-badge prive">privée</span>
             {% endif %}
-          </td>
-          <td>
-            {% for type_moclo in plasmid.types_moclo %}<span class="mono">{{ type_moclo }}</span> {% empty %}<span class="perso-meta">—</span>{% endfor %}
           </td>
           <td class="num">{{ plasmid.length }} pb</td>
         </tr>
