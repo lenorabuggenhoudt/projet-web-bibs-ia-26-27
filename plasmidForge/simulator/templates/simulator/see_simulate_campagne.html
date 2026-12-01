@@ -23,7 +23,9 @@
     <div class="perso-field">
       <label for="template_file">Template rempli</label>
       <input type="file" id="template_file" name="template_file">
-      <a href="{% url 'select-template-simulation' %}">Choisir un template existant</a>
+      <a href="{% url 'select-template-simulation' %}?collection_id={{ selected_collection.pk }}&amp;correspondance_id={{ selected_correspondance.pk }}">
+        Choisir un template existant
+      </a>
     </div>
     <div class="perso-field">
       {% if selected_template %}
@@ -34,8 +36,10 @@
 
     <div class="perso-field">
       <label for="archive_sequence">Archive des séquences</label>
-      <input type="file" id="archive_sequence" name="archive_sequence" required>
-      <a href="{% url 'select-collection-simulation' %}">Choisir une collection existante</a>
+      <input type="file" id="archive_sequence" name="archive_sequence">
+      <a href="{% url 'select-collection-simulation' %}?template_id={{ selected_template.pk }}&amp;correspondance_id={{ selected_correspondance.pk }}">
+        Choisir une collection existante
+      </a>
     </div>
     <div class="perso-field">
       {% if selected_collection %}
@@ -47,10 +51,17 @@
 
     <div class="perso-field">
       <label for="file_corresp">Table de correspondance</label>
-      <input type="file" id="file_corresp" name="file_corresp" required>
-      <a href="{% url 'select-correspondance-simulation' %}">Choisir une table de correspondance existante</a>
+      <input type="file" id="file_corresp" name="file_corresp">
+      <a href="{% url 'select-correspondance-simulation' %}?template_id={{ selected_template.pk }}&amp;collection_id={{ selected_collection.pk }}">
+        Choisir une table de correspondance existante
+      </a>
     </div>
-
+    <div class="perso-field">
+      {% if selected_correspondance %}
+        <input type="hidden" name="selected_correspondance_id" value="{{ selected_correspondance.pk }}">
+        <p>Table de correspondance choisie : {{ selected_correspondance.name }}</p>
+      {% endif %}
+    </div>
     <h2>Paramètres optionnels</h2>
 
     <div class="perso-field">

@@ -30,7 +30,8 @@
             <td>{{ t.owner|default:"-" }}</td>
             <td>{% if t.is_public %}Public{% else %}Privé / Équipe{% endif %}</td>
             <td>
-              <a href="{% url 'simulate-campagne' %}?template_id={{ t.pk }}">Choisir</a>
+              <a href="{% url 'simulate-campagne' %}?template_id={{ t.pk }}{% if request.GET.collection_id %}&amp;collection_id={{ request.GET.collection_id|urlencode }}{% endif %}">
+                Choisir</a>
             </td>
           </tr>
         {% endfor %}

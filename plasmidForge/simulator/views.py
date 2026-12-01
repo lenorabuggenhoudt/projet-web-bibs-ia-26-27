@@ -160,7 +160,7 @@ def see_simulate_campagne(request) :
         return render(request, SIMULATE_PAGE, {"error": msg})
 
     if request.method == "GET":
-        return render(request, SIMULATE_PAGE, {"selected_template": selected_template})
+        return render(request, SIMULATE_PAGE, {"selected_template": selected_template, "selected_collection": selected_collection, "selected_correspondance": selected_correspondance})
     if request.method != "POST":
         return HttpResponseNotAllowed(["GET", "POST"])
 
@@ -180,8 +180,12 @@ def see_simulate_campagne(request) :
             return error("Le nom de la campagne doit faire 20 caractères maximum.") # pour que ce soit corda avec la bd
         if not (template_file or selected_template):
             return error("Le template est obligatoire.") #fichier minimaux pr insillyco
-        if not (archive_seq and file_corresp):
-            return error("Le template, l'archive de séquences et le fichier de correspondance sont obligatoires.") #fichier minimaux pr insillyco
+        if not (archive_seq or selected_collection):
+            return error("L'archive de séquences est obligatoire.") #fichier minimaux pr insillyco
+        if not (file_corresp or selected_correspondance):
+            return error("Le fichier de correspondance est obligatoire.") #fichier minimaux pr insillyco
+        # if not (archive_seq and file_corresp):
+        #     return error("Le template, l'archive de séquences et le fichier de correspondance sont obligatoires.") #fichier minimaux pr insillyco
     
         primer_pair = (request.POST.get("amorces_PCR") or "").strip()
         enzymes = (request.POST.get("enzymes") or "").strip()
@@ -201,7 +205,7 @@ def see_simulate_campagne(request) :
 
         # Vérif du zip : utile dans les deux cas -> AVANT le test de connexion
         try:
-            plasmid_ids = _plasmids_in_zip(archive_seq)
+                plasmid_ids = _plasmids_in_zip(archive_seq)
         except zipfile.BadZipFile:
             return error("L'archive de séquences n'est pas un fichier .zip valide.")
         if not plasmid_ids:
