@@ -1,0 +1,19 @@
+{% extends "base.html" %}
+
+{% block title %}Choisir une table de correspondance - PlasmidForge{% endblock %}
+
+{% block content %}
+  <h1 class="perso-title">Choisir une table de correspondance</h1>
+
+  <p>Choisissez une table de correspondance existante :</p>
+
+  <ul>
+    {% for corresp in correspondances %}
+      <li>
+        <a href="{% url 'simulate-campagne' %}?correspondance={{ corresp.pk }}">
+          {{ corresp.name }}
+        </a>
+      </li>
+    {% endfor %}
+  </ul>
+{% endblock %}

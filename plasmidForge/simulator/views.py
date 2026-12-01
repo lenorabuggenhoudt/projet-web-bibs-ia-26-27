@@ -147,12 +147,20 @@ SIMULATE_PAGE = "simulator/see_simulate_campagne.html"
 
 def see_simulate_campagne(request) :
 
+    template_id = request.GET.get("template_id") or request.POST.get("selected_template_id")
+    selected_template = Template.objects.filter(pk=template_id).first() if template_id else None
+    
+    collection_id = request.GET.get("collection_id") or request.POST.get("selected_collection_id")
+    selected_collection = CollectionPlasmids.objects.filter(pk=collection_id).first() if collection_id else None
+    
+    correspondance_id = request.GET.get("correspondance_id") or request.POST.get("selected_correspondance_id")
+    selected_correspondance = Correspondance.objects.filter(pk=correspondance_id).first() if correspondance_id else None
     #ptit raccourcis pour les erreurs
     def error(msg):
         return render(request, SIMULATE_PAGE, {"error": msg})
 
     if request.method == "GET":
-        return render(request, SIMULATE_PAGE, {})
+        return render(request, SIMULATE_PAGE, {"selected_template": selected_template})
     if request.method != "POST":
         return HttpResponseNotAllowed(["GET", "POST"])
 
@@ -170,7 +178,9 @@ def see_simulate_campagne(request) :
             return error("Le nom de la campagne est obligatoire.") # comme ca on a bien notre pk
         if len(name) > 20:
             return error("Le nom de la campagne doit faire 20 caractères maximum.") # pour que ce soit corda avec la bd
-        if not (template_file and archive_seq and file_corresp):
+        if not (template_file or selected_template):
+            return error("Le template est obligatoire.") #fichier minimaux pr insillyco
+        if not (archive_seq and file_corresp):
             return error("Le template, l'archive de séquences et le fichier de correspondance sont obligatoires.") #fichier minimaux pr insillyco
     
         primer_pair = (request.POST.get("amorces_PCR") or "").strip()
@@ -199,6 +209,10 @@ def see_simulate_campagne(request) :
 
         # Si Pas connecté : on simule, on renvoie le zip, et on n'enregistre RIEN
         if not request.user.is_authenticated:
+            if not template_file and selected_template:
+                template_file = selected_template.file_csv
+            if not archive_seq and selected_collection : 
+                archive_seq = selected_collection.path_zip
             try:
                 filename, content = run_simulation_anonyme(
                     name, template_file, file_corresp, archive_seq,
@@ -241,10 +255,14 @@ def see_simulate_campagne(request) :
         # On enregistre tout !
         try:
             with transaction.atomic(): # permet l'annulation si erreur
-                template = Template.objects.create(
-                    name=name, owner=user, is_public=is_public, file_csv=template_file,
-                )
-                saved_files.append(template.file_csv.name)
+                # On crée le template si un fichier est fourni, sinon on prend le template choisi
+                if template_file:
+                    template = Template.objects.create(
+                        name=name, owner=user, is_public=is_public, file_csv=template_file,
+                    )
+                    saved_files.append(template.file_csv.name)
+                else:
+                    template = selected_template
 
                 correspondance = Correspondance.objects.create(
                     name=name, owner=user, is_public=is_public, file_csv=file_corresp,
@@ -257,7 +275,8 @@ def see_simulate_campagne(request) :
                         name=name, owner=user, is_public=is_public, file_csv=primers_upload
                     )
                     saved_files.append(primer.file_csv.name)
-
+                if selected_collection:
+                    archive_seq = selected_collection
                 # path_zip est un FilePathField (juste un chemin) : on écrit le zip nous-mêmes
                 zip_name = default_storage.save(f"plasmids/collections/{name}.zip", archive_seq)
                 saved_files.append(zip_name)
@@ -293,6 +312,74 @@ def see_simulate_campagne(request) :
             return error(f"Erreur pendant la simulation : {e}")
 
         return redirect("results", name_campaign=campagne.name)
+    
+def select_template_simulation(request):
+    visibles = Q(is_public=True)
+    if request.user.is_authenticated:
+        visibles |= Q(owner=request.user)
+        visibles |= Q(owner__in=get_user_same_team(request.user))
+
+    templates = Template.objects.filter(visibles)
+
+    q = (request.GET.get("q") or "").strip()
+    if q:
+        templates = templates.filter(name__icontains=q)
+
+    templates = templates.select_related("owner").order_by("name")
+    pages = Paginator(templates, ELEMENTS_PAR_PAGE)
+    page = pages.get_page(request.GET.get("page"))
+
+    return render(request, "simulator/select_template_simulation.html", {
+        "page": page,
+        "total": pages.count,
+        "q": q,
+    })
+    
+
+def select_collection_simulation(request):
+    visibles = Q(is_public=True)
+    if request.user.is_authenticated:
+        visibles |= Q(owner=request.user)
+        visibles |= Q(owner__in=get_user_same_team(request.user))
+
+    collections = CollectionPlasmids.objects.filter(visibles)
+
+    q = (request.GET.get("q") or "").strip()
+    if q:
+        collections = collections.filter(name__icontains=q)
+
+    collections = collections.select_related("owner").order_by("name")
+    pages = Paginator(collections, ELEMENTS_PAR_PAGE)
+    page = pages.get_page(request.GET.get("page"))
+
+    return render(request, "simulator/select_collection_simulation.html", {
+        "page": page,
+        "total": pages.count,
+        "q": q,
+    })
+    
+
+def select_correspondance_simulation(request):
+    visibles = Q(is_public=True)
+    if request.user.is_authenticated:
+        visibles |= Q(owner=request.user)
+        visibles |= Q(owner__in=get_user_same_team(request.user))
+
+    correspondances = Correspondance.objects.filter(visibles)
+
+    q = (request.GET.get("q") or "").strip()
+    if q:
+        correspondances = correspondances.filter(name__icontains=q)
+
+    correspondances = correspondances.select_related("owner").order_by("name")
+    pages = Paginator(correspondances, ELEMENTS_PAR_PAGE)
+    page = pages.get_page(request.GET.get("page"))
+
+    return render(request, "simulator/select_correspondance_simulation.html", {
+        "page": page,
+        "total": pages.count,
+        "q": q,
+    })
 
 
 
