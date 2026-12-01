@@ -13,6 +13,14 @@ class Plasmid(models.Model):
     length = models.PositiveIntegerField()
     file_gb = models.FileField(upload_to="plasmids/genbank/", unique=True, blank=False, null=False)
 
+    # Gestion des noms
+    def noms(self) :
+        noms = set()
+        for entree in self.entrees.all() :
+            if entree.name :
+                noms.add(entree.name)
+        return sorted(noms)
+
     # Gestion des types
     def types_moclo(self) :
         types = set()

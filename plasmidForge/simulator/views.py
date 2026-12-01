@@ -132,15 +132,15 @@ def see_plasmid(request):
     elif form.is_valid():
         critere = form.cleaned_data
         if critere["q"]:
-            plasmides = plasmides.filter(id_plasmid__icontains=critere["q"])
+            plasmides = plasmides.filter(entrees__name__icontains=critere["q"])
         if critere["motif"]:
             plasmides = plasmides.filter(sequence__icontains=critere["motif"])
         if critere["lg_min"] is not None:
             plasmides = plasmides.filter(length__gte=critere["lg_min"])
         if critere["lg_max"] is not None:
             plasmides = plasmides.filter(length__lte=critere["lg_max"])
-        if critere["nom"]:
-            plasmides = plasmides.filter(entrees__name__icontains=critere["nom"])
+        if critere["identifiant"]:
+            plasmides = plasmides.filter(id_plasmid__icontains=critere["identifiant"])
         if critere["types"]:
             plasmides = plasmides.filter(entrees__type__in=critere["types"])
         if critere["sans_type"]:
@@ -158,6 +158,9 @@ def see_plasmid(request):
     else:
         plasmides = plasmides.order_by(champ)
         sens_inverse = "desc"
+
+    # prefetch_related charge toutes les entrees en une requete
+    plasmides = plasmides.prefetch_related("entrees")
 
     pages = Paginator(plasmides, ELEMENTS_PAR_PAGE)
     page = pages.get_page(request.GET.get("page"))
