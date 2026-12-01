@@ -8,7 +8,7 @@ from django.http import FileResponse, Http404
 from django.shortcuts import get_object_or_404
 import tempfile
 from Bio import SeqIO
-from django.db.models import Q, Count
+from django.db.models import Q, Count, Min
 from django.core.files.storage import default_storage
 from django.db import transaction
 from django.http import FileResponse, Http404, HttpResponseNotAllowed
@@ -26,6 +26,7 @@ ELEMENTS_PAR_PAGE = 50
 
 TRIS_PLASMID = {
     "id": "id_plasmid",
+    "nom": "nom_tri",
     "longueur": "length",
     "visibilite": "is_public",
 }
@@ -132,21 +133,23 @@ def see_plasmid(request):
     elif form.is_valid():
         critere = form.cleaned_data
         if critere["q"]:
-            plasmides = plasmides.filter(id_plasmid__icontains=critere["q"])
+            plasmides = plasmides.filter(entrees__name__icontains=critere["q"])
         if critere["motif"]:
             plasmides = plasmides.filter(sequence__icontains=critere["motif"])
         if critere["lg_min"] is not None:
             plasmides = plasmides.filter(length__gte=critere["lg_min"])
         if critere["lg_max"] is not None:
             plasmides = plasmides.filter(length__lte=critere["lg_max"])
-        if critere["nom"]:
-            plasmides = plasmides.filter(entrees__name__icontains=critere["nom"])
+        if critere["identifiant"]:
+            plasmides = plasmides.filter(id_plasmid__icontains=critere["identifiant"])
         if critere["types"]:
             plasmides = plasmides.filter(entrees__type__in=critere["types"])
         if critere["sans_type"]:
             # Un plasmide est "sans type" si aucune entree de correspondance ne lui en donne
             avec_type = PlasmideCorrespondance.objects.exclude(type="").values("plasmid")
             plasmides = plasmides.exclude(id__in=avec_type)
+    
+    plasmides = plasmides.annotate(nom_tri=Min("entrees__name"))
 
     tri = request.GET.get("tri", "id")
     sens = request.GET.get("sens", "asc")
@@ -158,6 +161,9 @@ def see_plasmid(request):
     else:
         plasmides = plasmides.order_by(champ)
         sens_inverse = "desc"
+
+    # prefetch_related charge toutes les entrees en une requete
+    plasmides = plasmides.prefetch_related("entrees")
 
     pages = Paginator(plasmides, ELEMENTS_PAR_PAGE)
     page = pages.get_page(request.GET.get("page"))
@@ -178,6 +184,23 @@ def see_plasmid(request):
         "criteres_url" : criteres_url.urlencode(),
     }
     return render(request, "simulator/see_plasmids.html", context)
+
+# Renvoie seulement la sequence d_un plasmide, sans le reste de la page : la liste
+# s_en sert au clic sur une ligne. Mettre les 50 sequences d_une page directement
+# dans le tableau la ferait passer de 40 Ko a plus de 680 Ko, meme sans rien ouvrir.
+def fragment_sequence(request, plasmid_id) :
+    plasmid = get_object_or_404(Plasmid, id=plasmid_id)
+
+    # Meme regle de visibilite que la liste de recherche
+    if not plasmid.is_public :
+        if not request.user.is_authenticated :
+            raise Http404("Plasmid not found")
+        proprietaires = [request.user] + list(get_user_same_team(request.user))
+        if not plasmid.collectionplasmids_set.filter(owner__in=proprietaires).exists() :
+            raise Http404("Plasmid not found")
+
+    context = {"plasmid" : plasmid}
+    return render(request, "simulator/fragment_sequence.html", context)
 
 # Petite fonction pour déziper les zip de plasmides
 def _plasmids_in_zip(uploaded_zip):

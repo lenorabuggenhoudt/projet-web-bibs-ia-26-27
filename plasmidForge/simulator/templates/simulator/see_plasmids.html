@@ -9,8 +9,7 @@
   <h1 class="perso-title">Plasmides</h1>
 
   <form class="barre-recherche" method="get">
-    <input type="search" name="q" value="{{ form.q.value|default:'' }}"
-           placeholder="pYTK045" aria-label="Rechercher par identifiant">
+    <input type="search" name="q" value="{{ form.q.value|default:'' }}" placeholder="Venus" aria-label="Rechercher par nom de plasmide">
     <button type="submit" class="perso-btn">Rechercher</button>
 
         <details class="filtres" {% if form.motif.value or form.lg_min.value or form.lg_max.value or form.nom.value or form.types.value or form.sans_type.value %} open {% endif %}>
@@ -43,10 +42,10 @@
         </div>
 
         <div class="perso-field">
-          <label for="nom">Nom du plasmide</label>
-          <input type="text" id="nom" name="nom" value="{{ form.nom.value|default:'' }}" placeholder="Venus">
+          <label for="identifiant">Identifiant</label>
+          <input type="text" id="identifiant" name="identifiant" value="{{ form.identifiant.value|default:'' }}" placeholder="pYTK045">
           <p class="perso-help">Nom complet ou fragment, d'après les tables de correspondance.</p>
-          {{ form.nom.errors }}
+          {{ form.identifiant.errors }}
         </div>
 
         <div class="perso-field">
@@ -100,7 +99,7 @@
     {% csrf_token %}
 
     <table class="perso-table">
-          <thead>
+      <thead>
         <tr>
           <th class="coche"></th>
           <th>
@@ -109,11 +108,16 @@
             </a>
           </th>
           <th>
+            <a href="?tri=nom&amp;sens={% if tri == 'nom' %}{{ sens_inverse }}{% else %}asc{% endif %}&amp;{{ criteres_url }}">
+              Noms{% if tri == 'nom' %} {% if sens == 'desc' %}&darr;{% else %}&uarr;{% endif %}{% endif %}
+            </a>
+          </th>
+          <th>Types</th>
+          <th>
             <a href="?tri=visibilite&amp;sens={% if tri == 'visibilite' %}{{ sens_inverse }}{% else %}asc{% endif %}&amp;{{ criteres_url }}">
               Visibilité{% if tri == 'visibilite' %} {% if sens == 'desc' %}&darr;{% else %}&uarr;{% endif %}{% endif %}
             </a>
           </th>
-          <th>Types</th>
           <th class="num">
             <a href="?tri=longueur&amp;sens={% if tri == 'longueur' %}{{ sens_inverse }}{% else %}asc{% endif %}&amp;{{ criteres_url }}">
               Longueur{% if tri == 'longueur' %} {% if sens == 'desc' %}&darr;{% else %}&uarr;{% endif %}{% endif %}
@@ -123,11 +127,17 @@
       </thead>
       <tbody>
         {% for plasmid in page.object_list %}
-        <tr>
+        <tr class="ligne-plasmide" data-sequence="{% url 'fragment_sequence' plasmid.id %}">
           <td class="coche">
             <input type="checkbox" name="plasmides" value="{{ plasmid.id }}" aria-label="Sélectionner {{ plasmid.id_plasmid }}">
           </td>
           <td class="mono">{{ plasmid.id_plasmid }}</td>
+          <td>
+            {% for nom in plasmid.noms %}{{ nom }}{% if not forloop.last %}, {% endif %}{% empty %}<span class="perso-meta">—</span>{% endfor %}
+          </td>
+          <td>
+            {% for type_moclo in plasmid.types_moclo %}<span class="mono">{{ type_moclo }}</span> {% empty %}<span class="perso-meta">—</span>{% endfor %}
+          </td>
           <td>
             {% if plasmid.is_public %}
               <span class="perso-badge">publique</span>
@@ -135,10 +145,10 @@
               <span class="perso-badge prive">privée</span>
             {% endif %}
           </td>
-          <td>
-            {% for type_moclo in plasmid.types_moclo %}<span class="mono">{{ type_moclo }}</span> {% empty %}<span class="perso-meta">—</span>{% endfor %}
-          </td>
           <td class="num">{{ plasmid.length }} pb</td>
+        </tr>
+        <tr class="depliage" hidden>
+          <td colspan="6"></td>
         </tr>
         {% endfor %}
       </tbody>
@@ -162,5 +172,48 @@
   {% else %}
   <div class="perso-empty">Aucun plasmide ne correspond aux critères.</div>
   {% endif %}
+
+<script>
+// Au clic sur une ligne du tableau, on va chercher la sequence de ce plasmide
+// et on la met dans la ligne vide qui suit. Une fois chargee, on ne la
+// redemande plus : le deuxieme clic ne fait que replier.
+document.querySelectorAll(".ligne-plasmide").forEach(function (ligne) {
+  ligne.addEventListener("click", function (evenement) {
+
+    // On laisse la case a cocher et les liens faire leur travail
+    if (evenement.target.closest(".coche") || evenement.target.closest("a")) {
+      return;
+    }
+
+    var depliage = ligne.nextElementSibling;
+    var cellule = depliage.querySelector("td");
+
+    depliage.hidden = !depliage.hidden;
+    ligne.classList.toggle("ouverte");
+
+    if (depliage.hidden || cellule.dataset.charge) {
+      return;
+    }
+
+    cellule.dataset.charge = "1";
+    cellule.innerHTML = "<p class='perso-meta'>Chargement de la séquence…</p>";
+
+    fetch(ligne.dataset.sequence)
+      .then(function (reponse) {
+        if (!reponse.ok) {
+          throw new Error(reponse.status);
+        }
+        return reponse.text();
+      })
+      .then(function (html) {
+        cellule.innerHTML = html;
+      })
+      .catch(function () {
+        cellule.innerHTML = "<p class='perso-meta'>Séquence indisponible.</p>";
+        delete cellule.dataset.charge;
+      });
+  });
+});
+</script>
 
 {% endblock %}

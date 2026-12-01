@@ -5,11 +5,11 @@ from .models import PlasmideCorrespondance
 
 
 class RecherchePlasmidForm(forms.Form):
-    q = forms.CharField(required=False, label="Identifiant")
+    q = forms.CharField(required=False, label="Nom du plasmide")
     motif = forms.CharField(required=False, label="Motif de séquence")
     lg_min = forms.IntegerField(required=False, min_value=0, label="Longueur minimale (pb)")
     lg_max = forms.IntegerField(required=False, min_value=0, label="Longueur maximale (pb)")
-    nom = forms.CharField(required=False, label="Nom du plasmide")
+    identifiant = forms.CharField(required=False, label="Identifiant")
     types = forms.MultipleChoiceField(required=False, choices=[], label="Types",
                                     widget=forms.SelectMultiple(attrs={"size": 8}))
     sans_type = forms.BooleanField(required=False, label="Sans type")
