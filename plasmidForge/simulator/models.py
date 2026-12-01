@@ -13,6 +13,18 @@ class Plasmid(models.Model):
     length = models.PositiveIntegerField()
     file_gb = models.FileField(upload_to="plasmids/genbank/", unique=True, blank=False, null=False)
 
+    # Pour rendre la séquence toute jolie
+    def sequence_formatee(self) :
+        lignes = []
+        sequence = self.sequence.upper()
+        for debut in range(0, len(sequence), 60) :
+            tranche = sequence[debut:debut + 60]
+            blocs = []
+            for i in range(0, len(tranche), 10) :
+                blocs.append(tranche[i:i + 10])
+            lignes.append({"position" : debut + 1, "blocs" : blocs})
+        return lignes
+
     # Gestion des noms
     def noms(self) :
         noms = set()

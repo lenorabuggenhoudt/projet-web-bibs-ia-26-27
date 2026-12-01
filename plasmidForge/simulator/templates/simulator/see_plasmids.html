@@ -99,7 +99,7 @@
     {% csrf_token %}
 
     <table class="perso-table">
-          <thead>
+      <thead>
         <tr>
           <th class="coche"></th>
           <th>
@@ -127,7 +127,7 @@
       </thead>
       <tbody>
         {% for plasmid in page.object_list %}
-        <tr>
+        <tr class="ligne-plasmide" data-sequence="{% url 'fragment_sequence' plasmid.id %}">
           <td class="coche">
             <input type="checkbox" name="plasmides" value="{{ plasmid.id }}" aria-label="Sélectionner {{ plasmid.id_plasmid }}">
           </td>
@@ -146,6 +146,9 @@
             {% endif %}
           </td>
           <td class="num">{{ plasmid.length }} pb</td>
+        </tr>
+        <tr class="depliage" hidden>
+          <td colspan="6"></td>
         </tr>
         {% endfor %}
       </tbody>
@@ -169,5 +172,48 @@
   {% else %}
   <div class="perso-empty">Aucun plasmide ne correspond aux critères.</div>
   {% endif %}
+
+<script>
+// Au clic sur une ligne du tableau, on va chercher la sequence de ce plasmide
+// et on la met dans la ligne vide qui suit. Une fois chargee, on ne la
+// redemande plus : le deuxieme clic ne fait que replier.
+document.querySelectorAll(".ligne-plasmide").forEach(function (ligne) {
+  ligne.addEventListener("click", function (evenement) {
+
+    // On laisse la case a cocher et les liens faire leur travail
+    if (evenement.target.closest(".coche") || evenement.target.closest("a")) {
+      return;
+    }
+
+    var depliage = ligne.nextElementSibling;
+    var cellule = depliage.querySelector("td");
+
+    depliage.hidden = !depliage.hidden;
+    ligne.classList.toggle("ouverte");
+
+    if (depliage.hidden || cellule.dataset.charge) {
+      return;
+    }
+
+    cellule.dataset.charge = "1";
+    cellule.innerHTML = "<p class='perso-meta'>Chargement de la séquence…</p>";
+
+    fetch(ligne.dataset.sequence)
+      .then(function (reponse) {
+        if (!reponse.ok) {
+          throw new Error(reponse.status);
+        }
+        return reponse.text();
+      })
+      .then(function (html) {
+        cellule.innerHTML = html;
+      })
+      .catch(function () {
+        cellule.innerHTML = "<p class='perso-meta'>Séquence indisponible.</p>";
+        delete cellule.dataset.charge;
+      });
+  });
+});
+</script>
 
 {% endblock %}

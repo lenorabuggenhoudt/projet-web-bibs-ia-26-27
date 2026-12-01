@@ -185,6 +185,23 @@ def see_plasmid(request):
     }
     return render(request, "simulator/see_plasmids.html", context)
 
+# Renvoie seulement la sequence d_un plasmide, sans le reste de la page : la liste
+# s_en sert au clic sur une ligne. Mettre les 50 sequences d_une page directement
+# dans le tableau la ferait passer de 40 Ko a plus de 680 Ko, meme sans rien ouvrir.
+def fragment_sequence(request, plasmid_id) :
+    plasmid = get_object_or_404(Plasmid, id=plasmid_id)
+
+    # Meme regle de visibilite que la liste de recherche
+    if not plasmid.is_public :
+        if not request.user.is_authenticated :
+            raise Http404("Plasmid not found")
+        proprietaires = [request.user] + list(get_user_same_team(request.user))
+        if not plasmid.collectionplasmids_set.filter(owner__in=proprietaires).exists() :
+            raise Http404("Plasmid not found")
+
+    context = {"plasmid" : plasmid}
+    return render(request, "simulator/fragment_sequence.html", context)
+
 # Petite fonction pour déziper les zip de plasmides
 def _plasmids_in_zip(uploaded_zip):
     """Liste des id de plasmides (nom des .gb sans extension) contenus dans le zip uploadé."""
