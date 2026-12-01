@@ -8,7 +8,7 @@ from django.http import FileResponse, Http404
 from django.shortcuts import get_object_or_404
 import tempfile
 from Bio import SeqIO
-from django.db.models import Q, Count
+from django.db.models import Q, Count, Min
 from django.core.files.storage import default_storage
 from django.db import transaction
 from django.http import FileResponse, Http404, HttpResponseNotAllowed
@@ -26,6 +26,7 @@ ELEMENTS_PAR_PAGE = 50
 
 TRIS_PLASMID = {
     "id": "id_plasmid",
+    "nom": "nom_tri",
     "longueur": "length",
     "visibilite": "is_public",
 }
@@ -147,6 +148,8 @@ def see_plasmid(request):
             # Un plasmide est "sans type" si aucune entree de correspondance ne lui en donne
             avec_type = PlasmideCorrespondance.objects.exclude(type="").values("plasmid")
             plasmides = plasmides.exclude(id__in=avec_type)
+    
+    plasmides = plasmides.annotate(nom_tri=Min("entrees__name"))
 
     tri = request.GET.get("tri", "id")
     sens = request.GET.get("sens", "asc")

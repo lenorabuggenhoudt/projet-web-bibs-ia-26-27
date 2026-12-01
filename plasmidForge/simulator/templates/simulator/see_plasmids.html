@@ -107,7 +107,11 @@
               Identifiant{% if tri == 'id' %} {% if sens == 'desc' %}&darr;{% else %}&uarr;{% endif %}{% endif %}
             </a>
           </th>
-          <th>Noms</th>
+          <th>
+            <a href="?tri=nom&amp;sens={% if tri == 'nom' %}{{ sens_inverse }}{% else %}asc{% endif %}&amp;{{ criteres_url }}">
+              Noms{% if tri == 'nom' %} {% if sens == 'desc' %}&darr;{% else %}&uarr;{% endif %}{% endif %}
+            </a>
+          </th>
           <th>Types</th>
           <th>
             <a href="?tri=visibilite&amp;sens={% if tri == 'visibilite' %}{{ sens_inverse }}{% else %}asc{% endif %}&amp;{{ criteres_url }}">
