@@ -9,6 +9,8 @@ from django.contrib.auth.decorators import login_required
 from simulator.models import CollectionPlasmids, Correspondance, Template, Campagne
 from django.utils.http import url_has_allowed_host_and_scheme
 
+ELEMENTS_PAR_PAGE = 10
+
 # Create your views here.
 def home(request):
     context = {
@@ -62,12 +64,16 @@ def profil(request):
     # Recuperation des teams dont l'user fait parti
     is_in = (UserTeam.objects.filter(user=request.user).select_related("team"))
     teams = [team_is_in.team for team_is_in in is_in]
+
+    pages = Paginator(teams, ELEMENTS_PAR_PAGE)
+    page = pages.get_page(request.GET.get("page"))
+
     context = {
         "nb_collections": CollectionPlasmids.objects.filter(owner=request.user).count(),
         "nb_correspondances": Correspondance.objects.filter(owner=request.user).count(),
         "nb_templates": Template.objects.filter(owner=request.user).count(),
         "nb_campagnes": Campagne.objects.filter(owner=request.user).count(),
-        "teams" : teams
+        "page" : page
     }
     return render(request, "connexion/profil.html", context)
 

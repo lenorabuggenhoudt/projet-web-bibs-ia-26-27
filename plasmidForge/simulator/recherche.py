@@ -1,7 +1,7 @@
 import re
 
 from django import forms
-from .models import PlasmideCorrespondance
+from .models import Plasmid, PlasmideCorrespondance
 
 
 class RecherchePlasmidForm(forms.Form):
@@ -21,6 +21,15 @@ class RecherchePlasmidForm(forms.Form):
         valeurs = PlasmideCorrespondance.objects.exclude(type="")
         valeurs = valeurs.values_list("type", flat=True).distinct().order_by("type")
         self.fields["types"].choices = [(v, v) for v in valeurs]
+        
+        chaines = Plasmid.objects.exclude(sites_fixation="")
+        chaines = chaines.values_list("sites_fixation", flat=True).distinct()
+        enzymes = set()
+        for chaine in chaines :
+            for nom in chaine.split(", ") :
+                if nom :
+                    enzymes.add(nom)
+        self.fields["sites"].choices = [(e, e) for e in sorted(enzymes)]
 
     # Le sujet fixe la taille minimale du motif à 3 résidus
     def clean_motif(self):
