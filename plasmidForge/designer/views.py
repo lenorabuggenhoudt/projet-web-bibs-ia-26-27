@@ -11,6 +11,8 @@ from .utils import build_template_xlsx
 XLSX_MIME = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
 
 
+from designer.modify_template_views import *
+# Create your views here.
 def home(request):
     return render(request, "designer/home.html")
 

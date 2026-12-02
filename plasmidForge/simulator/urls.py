@@ -1,6 +1,6 @@
 from django.urls import path
 
-
+from designer.urls import *
 from . import views
 from . import delete_views
 
@@ -40,6 +40,7 @@ urlpatterns = [
     path("download/selection-plasmids/", views.download_selection_plasmids,name="download_selection_plasmids"),
 
     path("details/campagne/<int:campagne_id>/",views.details_campagne,name="details_campagne"),
+    path("plasmid/<int:plasmid_id>/sequence", views.fragment_sequence, name="fragment_sequence"),
 
 
     
