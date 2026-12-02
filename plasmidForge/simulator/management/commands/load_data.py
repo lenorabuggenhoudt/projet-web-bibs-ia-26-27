@@ -81,6 +81,15 @@ class Command(BaseCommand):
                     continue
                 # On lit le fichier pour essayer d'en extraire des informations
                 record = SeqIO.read(file, "genbank")
+
+                enzyme = []
+
+                for feature in record.features:
+                    if feature.type == "protein_bind":
+                        enzyme.append(feature.qualifiers["label"][0])
+
+                enzyme = ";".join(enzyme)  
+                
                 with open(file, "rb") as gb_file:
                     # On créer l'instance du plasmid dans le modèle Plasmids
                     plasmid, created = Plasmid.objects.update_or_create(
@@ -89,6 +98,7 @@ class Command(BaseCommand):
                             "is_public": visu,
                             "sequence": str(record.seq),  # la séquence du plasmid, récupérée dans le fichier
                             "length": len(record.seq),
+                            "enzyme": enzyme, # les enzymes annotes (BsaI, BsmBI...)
                             "file_gb": File(gb_file, name=file.stem), # le fichier genbank du plasmid
                         }
                     )

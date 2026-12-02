@@ -56,6 +56,13 @@
         </div>
 
         <div class="perso-field">
+          <label for="{{ form.enzyme.id_for_label }}">Enzymes</label>
+          {{ form.enzyme }}
+          <p class="perso-help">D'après les annotations des fichiers GenBank.</p>
+          {{ form.enzyme.errors }}
+        </div>
+
+        <div class="perso-field">
           <label for="sans_type" style="display:inline; text-transform:none; letter-spacing:0; font-size:14px; color:var(--perso-text);">
             <input type="checkbox" id="sans_type" name="sans_type" style="margin-right:8px;"
                    {% if form.sans_type.value %}checked{% endif %}>
@@ -114,6 +121,11 @@
           </th>
           <th>Types</th>
           <th>
+            <a href="?tri=enzyme&amp;sens={% if tri == 'enzyme' %}{{ sens_inverse }}{% else %}asc{% endif %}&amp;{{ criteres_url }}">
+              Enzymes{% if tri == 'enzyme' %} {% if sens == 'desc' %}&darr;{% else %}&uarr;{% endif %}{% endif %}
+            </a>
+          </th>
+          <th>
             <a href="?tri=visibilite&amp;sens={% if tri == 'visibilite' %}{{ sens_inverse }}{% else %}asc{% endif %}&amp;{{ criteres_url }}">
               Visibilité{% if tri == 'visibilite' %} {% if sens == 'desc' %}&darr;{% else %}&uarr;{% endif %}{% endif %}
             </a>
@@ -137,6 +149,9 @@
           </td>
           <td>
             {% for type_moclo in plasmid.types_moclo %}<span class="mono">{{ type_moclo }}</span> {% empty %}<span class="perso-meta">—</span>{% endfor %}
+          </td>
+          <td>
+            {% for enzyme in plasmid.enzymes %}{{ enzyme }}{% if not forloop.last %}, {% endif %}{% empty %}<span class="perso-meta">—</span>{% endfor %}
           </td>
           <td>
             {% if plasmid.is_public %}

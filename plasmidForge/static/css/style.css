@@ -244,7 +244,7 @@ h2 { font-size: 18px; font-weight: 500; margin: 36px 0 12px; }
     padding: 16px 18px;
     overflow-x: auto;
 }
-.sequence-ligne { font-family: var(--perso-mono); font-size: 17px; line-height: 1.75; white-space: nowrap; }
+.sequence-ligne { font-family: var(--perso-mono); font-size: 13px; line-height: 1.75; white-space: nowrap; }
 .sequence-position {
     display: inline-block;
     width: 70px;
@@ -253,7 +253,7 @@ h2 { font-size: 18px; font-weight: 500; margin: 36px 0 12px; }
     color: var(--perso-text-3);
     user-select: none;
 }
-.sequence-bloc { margin-right: 10px; letter-spacing: 0.04em; }
+.sequence-bloc { margin-right: 10px; letter-spacing: 0.02em; }
 
 /* Une couleur par base azotee */
 .bA { color: #2E7D4F; }

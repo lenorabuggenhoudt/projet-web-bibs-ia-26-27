@@ -141,6 +141,9 @@ def see_plasmid(request):
             plasmides = plasmides.filter(length__lte=critere["lg_max"])
         if critere["identifiant"]:
             plasmides = plasmides.filter(id_plasmid__icontains=critere["identifiant"])
+        if critere["enzyme"]:
+            for enzyme in critere["enzyme"]:
+                plasmides = plasmides.filter(enzyme__icontains=enzyme)
         if critere["types"]:
             plasmides = plasmides.filter(entrees__type__in=critere["types"])
         if critere["sans_type"]:
