@@ -42,20 +42,21 @@
                 Supprimer
               </button>
             </form>
+            </td>
         {% endif %}
 
-        {% if request.user.is_authenticated and request.user.is_superuser and template.is_public or not template.is_public and template.owner == request.user %}
-        {% comment %} {% if request.user.is_authenticated and request.user.is_superuser and template.is_public %} {% endcomment %}
+        {% if request.user.is_authenticated and template.owner == request.user %}
             <td>
             <form method="post" action="{% url 'modify_template' template.id %}">
               {% csrf_token %}
-              <button type="submit" class="perso-btn" onclick="return confirm('Modifier le template « {{ template.name }} » ? ');">
+              <button type="submit" class="perso-btn" onclick="return confirm('Modifier le template « {{ template.name }} » ?');">
                 Modifier
               </button>
             </form>
+            </td>
         {% endif %}
 
-      </td>
+        
       </tr>
       {% endfor %}
     </tbody>
