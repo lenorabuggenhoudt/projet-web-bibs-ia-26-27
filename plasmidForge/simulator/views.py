@@ -3,7 +3,6 @@ import zipfile
 import base64
 from pathlib import Path
 from django.shortcuts import render
-from .models import CollectionPlasmids, PlasmideCorrespondance, Template, Plasmid
 from django.http import FileResponse, Http404
 from django.shortcuts import get_object_or_404
 import tempfile
