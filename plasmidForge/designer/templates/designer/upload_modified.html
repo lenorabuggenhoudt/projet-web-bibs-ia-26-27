@@ -1,0 +1,75 @@
+{% extends "base.html" %}
+
+{% block title %}Designer - PlasmidForge{% endblock %}
+
+{% block content %}
+  <p class="label-haut">Module</p>
+  <h1 class="perso-title">Simulator</h1>
+  <p class="intro-page">
+    Modifier vos templates de campagnes
+  </p>
+
+  {% if not user.is_authenticated %}
+
+  <div class="perso-panel">
+    <p style="margin:0 0 4px">Vous n'êtes pas connecté.</p>
+    <p class="intro-page">
+      Connectez-vous pour modifier vos templates
+    </p>
+
+    <div class="perso-actions">
+      <a class="perso-btn" href="{% url 'connexion-login' %}">Se connecter</a>
+      <a class="perso-btn ghost" href="{% url 'connexion-createaccount' %}">Créer un compte</a>
+    </div>
+  </div>
+ 
+{% else %}
+  
+    <p class="intro-page">
+        Modifiez un template existant vous appartenant
+    </p>
+    <h2> 1. Le télécharger </h2>
+    <td><a class="perso-btn ghost" href="{% url 'download_template' id_template %}">Télécharger</a></td>
+
+    <h2> 2. Le modifier : en local sur votre ordinateur </h2>
+
+    <h2> 3. Le televerser une fois modifié </h2>
+    <form class="perso-form" method="post" action="{% url 'upload_modified_template' id_template %}" enctype="multipart/form-data">
+    {% csrf_token %}
+
+    <div class="perso-field">
+      <label for="name_template">Nom du template</label>
+      <input type="text" id="name_template" name="name_template" required>
+    </div>
+
+    <div class="perso-field">
+      <label for="template_file"> Template </label>
+      <input type="file" id="template_file" name="template_file" required>
+    </div>
+
+    <label for="is_public" style="display:inline; text-transform:none; letter-spacing:0; font-size:14px; color:var(--perso-text);">
+        <input type="checkbox" id="is_public" name="is_public" style="margin-right:8px;">
+        Rendre le template public
+      </label>
+    </div>
+
+    <div class="perso-actions">
+      <button type="submit" class="perso-btn">Modifier le template</button>
+      <a class="perso-btn ghost" href="{% url 'simulator-find-plasmid'  %}">Annuler</a>
+    </div>
+  </form>
+
+{% if error %}
+    <div class="alert alert-danger">
+        {{ error }}
+    </div>
+{% endif %}
+
+  {% if televersement %}
+        <p> Téléversement réussi pour {{ televersement }}</p>
+{% endif %}
+
+
+{% endif %}
+    
+{% endblock %}
