@@ -98,7 +98,7 @@ class Command(BaseCommand):
                             "is_public": visu,
                             "sequence": str(record.seq),  # la séquence du plasmid, récupérée dans le fichier
                             "length": len(record.seq),
-                            "sites_fixation": enzyme, # les sites annotes (BsaI, BsmBI...)
+                            "enzyme": enzyme, # les enzymes annotes (BsaI, BsmBI...)
                             "file_gb": File(gb_file, name=file.stem), # le fichier genbank du plasmid
                         }
                     )

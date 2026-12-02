@@ -11,7 +11,7 @@ class Plasmid(models.Model):
     id_plasmid = models.CharField(max_length=10)
     sequence = models.TextField()
     length = models.PositiveIntegerField()
-    sites_fixation = models.CharField(max_length=200, blank=True, db_index=True)
+    enzyme = models.CharField(max_length=200, blank=True, db_index=True)
     file_gb = models.FileField(upload_to="plasmids/genbank/", unique=True, blank=False, null=False)
 
     # Pour rendre la séquence toute jolie
@@ -27,10 +27,10 @@ class Plasmid(models.Model):
         return lignes
 
     # Les sites annotes sont stockes dans une seule chaine separee par des ;
-    def sites(self) :
-        if not self.sites_fixation :
+    def enzymes(self) :
+        if not self.enzyme :
             return []
-        return self.sites_fixation.split(";")
+        return self.enzyme.split(";")
 
     # Gestion des noms
     def noms(self) :
