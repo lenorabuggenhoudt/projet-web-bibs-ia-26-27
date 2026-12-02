@@ -1,6 +1,6 @@
 from django.urls import path
 
-
+from designer.urls import *
 from . import views
 from . import delete_views
 
