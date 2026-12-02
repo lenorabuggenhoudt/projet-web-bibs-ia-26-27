@@ -54,8 +54,21 @@
                 Supprimer
               </button>
             </form>
+            </td>
         {% endif %}
-      </td>
+
+        {% if request.user.is_authenticated and template.owner == request.user %}
+            <td>
+            <form method="post" action="{% url 'modify_template' template.id %}">
+              {% csrf_token %}
+              <button type="submit" class="perso-btn" onclick="return confirm('Modifier le template « {{ template.name }} » ?');">
+                Modifier
+              </button>
+            </form>
+            </td>
+        {% endif %}
+
+        
       </tr>
       {% endfor %}
     </tbody>
