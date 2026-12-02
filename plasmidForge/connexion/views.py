@@ -8,6 +8,7 @@ from .models import User, Team, UserTeam
 from django.contrib.auth.decorators import login_required
 from simulator.models import CollectionPlasmids, Correspondance, Template, Campagne
 from django.utils.http import url_has_allowed_host_and_scheme
+from django.core.paginator import Paginator
 
 ELEMENTS_PAR_PAGE = 10
 
