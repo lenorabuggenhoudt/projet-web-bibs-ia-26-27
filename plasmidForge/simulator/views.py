@@ -848,7 +848,7 @@ def upload_collection(request) :
                 )
 
                 # On add the palsmids of the collection in the DB. 
-                # If the collection is public and some plasmids were private we change their visibility to publi
+                # If the collection is public and some plasmids were private we change their visibility to public
                 
                 for id_p, file_content in plasmids.items():
 
