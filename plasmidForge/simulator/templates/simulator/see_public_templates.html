@@ -13,18 +13,6 @@
 
   {% if page.object_list %}
 
-  {% if page.paginator.num_pages > 1 %}
-    <nav class="pagination">
-      {% if page.has_previous %}
-        <a href="?page={{ page.previous_page_number }}">&larr; Précédent</a>
-      {% endif %}
-      <span class="perso-meta">page {{ page.number }} sur {{ page.paginator.num_pages }}</span>
-      {% if page.has_next %}
-        <a href="?page={{ page.next_page_number }}">Suivant &rarr;</a>
-      {% endif %}
-    </nav>
-  {% endif %}
-
   <table class="perso-table">
     <thead>
       <tr>
@@ -54,21 +42,8 @@
                 Supprimer
               </button>
             </form>
-            </td>
         {% endif %}
-
-        {% if request.user.is_authenticated and template.owner == request.user %}
-            <td>
-            <form method="post" action="{% url 'modify_template' template.id %}">
-              {% csrf_token %}
-              <button type="submit" class="perso-btn" onclick="return confirm('Modifier le template « {{ template.name }} » ?');">
-                Modifier
-              </button>
-            </form>
-            </td>
-        {% endif %}
-
-        
+      </td>
       </tr>
       {% endfor %}
     </tbody>

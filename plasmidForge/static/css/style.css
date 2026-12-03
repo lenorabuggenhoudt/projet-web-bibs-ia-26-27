@@ -236,27 +236,3 @@ h2 { font-size: 18px; font-weight: 500; margin: 36px 0 12px; }
 /* Delete */
 .perso-btn.delete { background: var(--perso-danger); border-color: var(--perso-danger); color: #FFFFFF; }
 .perso-btn.delete:hover { background: #8A2817; border-color: #8A2817; color: #FFFFFF; }
-
-/* Sequence brute d_un plasmide */
-.sequence {
-    background: var(--perso-surface);
-    border: 1px solid var(--perso-rule);
-    padding: 16px 18px;
-    overflow-x: auto;
-}
-.sequence-ligne { font-family: var(--perso-mono); font-size: 13px; line-height: 1.75; white-space: nowrap; }
-.sequence-position {
-    display: inline-block;
-    width: 70px;
-    text-align: right;
-    margin-right: 18px;
-    color: var(--perso-text-3);
-    user-select: none;
-}
-.sequence-bloc { margin-right: 10px; letter-spacing: 0.02em; }
-
-/* Une couleur par base azotee */
-.bA { color: #2E7D4F; }
-.bC { color: #2B5C8A; }
-.bG { color: var(--perso-amber-dark); }
-.bT { color: var(--perso-danger); }

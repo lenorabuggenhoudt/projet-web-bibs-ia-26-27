@@ -11,34 +11,7 @@ class Plasmid(models.Model):
     id_plasmid = models.CharField(max_length=10)
     sequence = models.TextField()
     length = models.PositiveIntegerField()
-    enzyme = models.CharField(max_length=200, blank=True, db_index=True)
     file_gb = models.FileField(upload_to="plasmids/genbank/", unique=True, blank=False, null=False)
-
-    # Pour rendre la séquence toute jolie
-    def sequence_formatee(self) :
-        lignes = []
-        sequence = self.sequence.upper()
-        for debut in range(0, len(sequence), 60) :
-            tranche = sequence[debut:debut + 60]
-            blocs = []
-            for i in range(0, len(tranche), 10) :
-                blocs.append(tranche[i:i + 10])
-            lignes.append({"position" : debut + 1, "blocs" : blocs})
-        return lignes
-
-    # Les sites annotes sont stockes dans une seule chaine separee par des ;
-    def enzymes(self) :
-        if not self.enzyme :
-            return []
-        return self.enzyme.split(";")
-
-    # Gestion des noms
-    def noms(self) :
-        noms = set()
-        for entree in self.entrees.all() :
-            if entree.name :
-                noms.add(entree.name)
-        return sorted(noms)
 
     # Gestion des types
     def types_moclo(self) :

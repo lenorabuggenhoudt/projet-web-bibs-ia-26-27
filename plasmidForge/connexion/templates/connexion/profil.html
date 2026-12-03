@@ -65,18 +65,6 @@
     Retrouvez les équipes auxquelles vous appartenez et leurs responsables.
   </p>
 
-  {% if page.paginator.num_pages > 1 %}
-    <nav class="pagination">
-      {% if page.has_previous %}
-        <a href="?page={{ page.previous_page_number }}">&larr; Précédent</a>
-      {% endif %}
-      <span class="perso-meta">page {{ page.number }} sur {{ page.paginator.num_pages }}</span>
-      {% if page.has_next %}
-        <a href="?page={{ page.next_page_number }}">Suivant &rarr;</a>
-      {% endif %}
-    </nav>
-  {% endif %}
-
   <table class="perso-table">
     <thead>
       <tr>
@@ -87,7 +75,7 @@
     </thead>
 
     <tbody>
-      {% for team in page.object_list %}
+      {% for team in teams %}
       <tr>
         <td>
           <strong>{{ team.name_team }}</strong>

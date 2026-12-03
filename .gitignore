@@ -13,6 +13,4 @@ plasmidForge/campagnes/*
 plasmidForge/collections/*
 plasmidForge/connexion/migrations/*
 plasmidForge/simulator/migrations/*
-*db.sqlite3
-archives
-
+plasmidForge/db.sqlite3

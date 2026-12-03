@@ -1,18 +1,16 @@
 import re
 
 from django import forms
-from .models import Plasmid, PlasmideCorrespondance
+from .models import PlasmideCorrespondance
 
 
 class RecherchePlasmidForm(forms.Form):
-    q = forms.CharField(required=False, label="Nom du plasmide")
+    q = forms.CharField(required=False, label="Identifiant")
     motif = forms.CharField(required=False, label="Motif de séquence")
     lg_min = forms.IntegerField(required=False, min_value=0, label="Longueur minimale (pb)")
     lg_max = forms.IntegerField(required=False, min_value=0, label="Longueur maximale (pb)")
-    identifiant = forms.CharField(required=False, label="Identifiant")
+    nom = forms.CharField(required=False, label="Nom du plasmide")
     types = forms.MultipleChoiceField(required=False, choices=[], label="Types",
-                                    widget=forms.SelectMultiple(attrs={"size": 8}))
-    enzyme = forms.MultipleChoiceField(required=False, choices=[], label="Enzymes",
                                     widget=forms.SelectMultiple(attrs={"size": 8}))
     sans_type = forms.BooleanField(required=False, label="Sans type")
 
@@ -23,15 +21,6 @@ class RecherchePlasmidForm(forms.Form):
         valeurs = PlasmideCorrespondance.objects.exclude(type="")
         valeurs = valeurs.values_list("type", flat=True).distinct().order_by("type")
         self.fields["types"].choices = [(v, v) for v in valeurs]
-        
-        chaines = Plasmid.objects.exclude(enzyme="")
-        chaines = chaines.values_list("enzyme", flat=True).distinct()
-        enzymes = set()
-        for chaine in chaines :
-            for nom in chaine.split(";") :
-                if nom :
-                    enzymes.add(nom)
-        self.fields["enzyme"].choices = [(e, e) for e in sorted(enzymes)]
 
     # Le sujet fixe la taille minimale du motif à 3 résidus
     def clean_motif(self):
