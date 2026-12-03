@@ -1,0 +1,59 @@
+{% extends "base.html" %}
+
+{% block title %}Choisir un template - PlasmidForge{% endblock %}
+
+{% block content %}
+  <h1>Choisir un template existant</h1>
+
+  <form method="get">
+    <div>
+      <label for="q">Recherche par nom</label>
+      <input type="text" id="q" name="q" value="{{ q }}">
+      <button type="submit">Rechercher</button>
+    </div>
+  </form>
+
+  {% if page.object_list %}
+    <table>
+      <thead>
+        <tr>
+          <th>Nom</th>
+          <th>Propriétaire</th>
+          <th>Visibilité</th>
+          <th>Action</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for t in page.object_list %}
+          <tr>
+            <td>{{ t.name }}</td>
+            <td>{{ t.owner|default:"-" }}</td>
+            <td>{% if t.is_public %}Public{% else %}Privé / Équipe{% endif %}</td>
+            <td>
+              <a href="{% url 'simulate-campagne' %}?template_id={{ t.pk }}{% if request.GET.collection_id %}&amp;collection_id={{ request.GET.collection_id|urlencode }}{% endif %}">
+                Choisir</a>
+            </td>
+          </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+
+    <div>
+      {% if page.has_previous %}
+        <a href="?page={{ page.previous_page_number }}&q={{ q }}">Précédent</a>
+      {% endif %}
+
+      <span>Page {{ page.number }} sur {{ page.paginator.num_pages }} ({{ total }} résultats)</span>
+
+      {% if page.has_next %}
+        <a href="?page={{ page.next_page_number }}&q={{ q }}">Suivant</a>
+      {% endif %}
+    </div>
+  {% else %}
+    <p>Aucun template trouvé.</p>
+  {% endif %}
+
+  <p>
+    <a href="{% url 'simulate-campagne' %}">Retour au formulaire</a>
+  </p>
+{% endblock %}

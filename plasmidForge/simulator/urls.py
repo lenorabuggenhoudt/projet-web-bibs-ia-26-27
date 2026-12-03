@@ -8,7 +8,13 @@ urlpatterns = [
     path("", views.home, name="simulator-home"),
     path("find-templates", views.see_public_campagne_template, name="simulator-find-templates"),
     path("find-plasmid", views.see_plasmid, name="simulator-find-plasmid"),
+    
     path("simulate-campaign", views.see_simulate_campagne, name="simulate-campagne"),
+    
+    path("select-template-simulation", views.select_template_simulation, name="select-template-simulation"),
+    path("select-collection-simulation", views.select_collection_simulation, name="select-collection-simulation"),
+    path("select-correspondance-simulation", views.select_correspondance_simulation, name="select-correspondance-simulation"),
+    
     path("find-correspondance", views.see_correspondances, name="see-correspondance"),
     path("find-plamids-collection", views.see_collections_plasmids, name="plasmid-collections"),
     path("find-campaign", views.see_campagnes, name="see-campagnes"),
