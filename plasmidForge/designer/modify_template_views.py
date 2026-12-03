@@ -19,7 +19,7 @@ def error(request, msg, id_template):
 
 @login_required # un utilisateur a besoin d'être connecté pour modifier
 def upload_modified_template(request, id_template):
-    """ Televersement d'un fichier existant (dont l'id est id_template) dans la base pour le modifier """
+    """ Televersement d'un template existant (dont l'id est id_template) dans la base pour le modifier """
     # Vérification de l'existence du template
     template = Template.objects.filter(id=id_template).first()
     if not template:
