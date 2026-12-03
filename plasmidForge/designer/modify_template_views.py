@@ -12,7 +12,7 @@ import io
 import csv
 from django.core.files.base import ContentFile
 from django.core.files import File
-
+from django.contrib.auth.decorators import login_required
 from .models import *
 from simulator.models import *
 from simulator.utils import *
@@ -27,7 +27,7 @@ UPLOAD_TEMPLATE_PAGE = "designer/upload_modified.html"
 def error(request, msg, id_template):
     return render(request, UPLOAD_TEMPLATE_PAGE, {"error": msg, "id_template" : id_template})
 
-
+@login_required
 def upload_modified_template(request, id_template):
     """ Televersement d'un fichier existant dans la abse pour le modifier """
 
@@ -109,7 +109,7 @@ def upload_modified_template(request, id_template):
     })
 
 
-
+@login_required
 def modify_template(request, id_template) :
 
     # vérification de propriteaire

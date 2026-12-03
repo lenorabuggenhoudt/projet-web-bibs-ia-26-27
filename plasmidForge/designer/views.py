@@ -12,6 +12,9 @@ XLSX_MIME = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
 
 
 from designer.modify_template_views import *
+from designer.modify_collection_views import *
+from designer.modify_correspondance_views import *
+
 # Create your views here.
 def home(request):
     return render(request, "designer/home.html")

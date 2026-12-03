@@ -63,6 +63,19 @@
             </form>
         {% endif %}
         </td>
+
+        {% if request.user.is_authenticated and collection.owner == request.user %}
+            <td>
+            <form method="post" action="{% url 'modify_collection' collection.id %}">
+              {% csrf_token %}
+              <button type="submit" class="perso-btn" onclick="return confirm('Modifier la collection « {{ collection.name }} » ?');">
+                Modifier
+              </button>
+            </form>
+            </td>
+        {% endif %}
+
+
       </tr>
       {% empty %}
       <tr>

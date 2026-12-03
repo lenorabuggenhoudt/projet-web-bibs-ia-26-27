@@ -799,9 +799,9 @@ def upload_collection(request) :
 
         # vérification 
         if not name: 
-            return error("Le nom de la campagne est obligatoire.")
+            return error("Le nom de la collection est obligatoire.")
         if len(name) > 20:
-            return error("Le nom de la campagne doit faire 20 caractères maximum.") # pour que ce soit corda avec la bd
+            return error("Le nom de la collection doit faire 20 caractères maximum.") # pour que ce soit corda avec la bd
         if not (file_collection):
             return error("La collection (format .zip) est obligatoire") 
     
@@ -851,7 +851,7 @@ def upload_collection(request) :
                 )
 
                 # On add the palsmids of the collection in the DB. 
-                # If the collection is public and some plasmids were private we change their visibility to publi
+                # If the collection is public and some plasmids were private we change their visibility to public
                 
                 for id_p, file_content in plasmids.items():
 
