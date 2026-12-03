@@ -13,6 +13,34 @@ import insillyclo.observer
 import insillyclo.simulator
 
 
+# Fonction pour déziper les zip de plasmides
+def _plasmids_in_zip(uploaded_zip):
+    """Liste des id de plasmides (nom des .gb sans extension) contenus dans le zip uploadé."""
+    with zipfile.ZipFile(uploaded_zip) as z:
+        ids = [Path(n).stem for n in z.namelist() if is_genbank_member(n)]
+    uploaded_zip.seek(0)  # on rembobine pour pouvoir enregistrer le fichier ensuite (lire dans le bon sens)
+    return ids
+
+# -----
+def extract_dict_mapping_file(f):
+    """
+    Extract plasmids used in correspondance file
+    f : fichier (InMemoryUploadedFile).
+    Return {id_plasmid: (name, type)}
+    """
+    reader = csv.DictReader(io.StringIO(f.read().decode("utf-8")), delimiter=";")
+    mapping = {}
+    for row in reader:
+        pid = (row["pID"] or "").strip()
+        name = (row["Name"] or "").strip()
+        type_moclo = (row.get("Type") or "").strip()
+        if pid:
+            mapping[pid] = (name, type_moclo)
+    return mapping
+
+# -----
+
+
 # Petite fonction pour pouvoir verif que ce soit bien des fichier genbank
 GENBANK_SUFFIXES = {".gb", ".gbk", ".genbank"}
 
