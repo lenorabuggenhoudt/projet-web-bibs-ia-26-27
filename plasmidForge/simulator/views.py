@@ -1,8 +1,8 @@
-import os
 import zipfile
 import base64
 from pathlib import Path
 from django.shortcuts import render
+from django.db.models import Q, Count
 from django.http import FileResponse, Http404
 from django.shortcuts import get_object_or_404
 import tempfile
@@ -10,12 +10,10 @@ from Bio import SeqIO
 from django.db.models import Q, Count, Min
 from django.core.files.storage import default_storage
 from django.db import transaction
-from django.http import FileResponse, Http404, HttpResponseNotAllowed
+from django.http import Http404, HttpResponseNotAllowed
 from django.shortcuts import render, redirect, get_object_or_404
-import io
-import csv
-from django.core.files.base import ContentFile
-from django.core.files import File
+
+
 from .models import *
 from .utils import *
 from .recherche import RecherchePlasmidForm
@@ -56,65 +54,6 @@ def see_public_campagne_template(request) :
     }
     return render(request, "simulator/see_public_templates.html", context)
 
-def download_template(request, template_id) :
-    print("Template pk : ", template_id)
-    template = get_object_or_404(
-        Template,
-        id=template_id
-    )
-    # Check droits d'accès
-    if not template.is_public:
-        if not request.user.is_authenticated:
-            raise Http404("Template not found")
-        if template.owner != request.user and (template.owner not in get_user_same_team(request.user)) :
-            raise Http404("Template not found")
-
-    if not template.file_csv:
-        raise Http404("Template file not found")
-
-    return FileResponse(
-        template.file_csv.open("rb"),
-        as_attachment=True,
-        filename=Path(template.file_csv.name).name
-    )
-
-def download_primer(request, primer_id) :
-    
-    primer = get_object_or_404(
-        Primers,
-        id=primer_id
-    )
-    # Check droits d'accès
-    if not check_visibility(primer, request.user) :
-        raise Http404("Primer not found")
-
-    if not primer.file_csv:
-        raise Http404("Primer file not found")
-
-    return FileResponse(
-        primer.file_csv.open("rb"),
-        as_attachment=True,
-        filename=Path(primer.file_csv.name).name
-    )
-
-def download_concentration(request, concentration_id) :
-    
-    concentration = get_object_or_404(
-        Concentrations,
-        id=concentration_id
-    )
-    # Check droits d'accès
-    if not check_visibility(concentration, request.user) :
-        raise Http404("Concentration not found")
-
-    if not concentration.file_csv:
-        raise Http404("Concentration file not found")
-
-    return FileResponse(
-        concentration.file_csv.open("rb"),
-        as_attachment=True,
-        filename=Path(concentration.file_csv.name).name
-    )
 
 def see_plasmid(request):
     # Un plasmide est visible s'il est public, ou s'il appartient à l'utilisatrice connectée
@@ -212,65 +151,6 @@ def _plasmids_in_zip(uploaded_zip):
     uploaded_zip.seek(0)  # on rembobine pour pouvoir enregistrer le fichier ensuite (lire dans le bon sens)
     return ids
 
-def download_plasmid(request, plasmid_id) :
-    plasmid = get_object_or_404(
-        Plasmid,
-        id=plasmid_id
-    )
-    # Check droits d'accès
-    if not plasmid.is_public:
-        if not request.user.is_authenticated:
-            raise Http404("Plasmid not found")
-        if ( plasmid.collectionplasmids__owner != request.user and plasmid.collectionplasmids__owner not in get_user_same_team(request.user) ) :
-            raise Http404("Plasmid not found")
-
-
-    if not plasmid.file_gb:
-            raise Http404("Plasmid file not found")
-    
-    return FileResponse(
-        plasmid.file_gb.open("rb"),
-        as_attachment=True,
-        filename=Path(plasmid.file_gb.name).name
-    )
-
-def download_selection_plasmids(request):
-    if request.method != "POST":
-        return HttpResponseNotAllowed(["POST"])
-
-    # obliger pour qu'on télécharge bien ceux aux quelles on a acces
-    if request.user.is_authenticated:
-        visibles = Q(is_public=True) | Q(collectionplasmids__owner=request.user) | Q(collectionplasmids__owner__in=get_user_same_team(request.user))
-    else:
-        visibles = Q(is_public=True)
-
-    ids = request.POST.getlist("plasmides")
-    plasmids = Plasmid.objects.filter(visibles, id__in=ids).distinct()
-
-    temp_zip = tempfile.SpooledTemporaryFile()
-    count = 0
-
-    with zipfile.ZipFile(temp_zip, "w", zipfile.ZIP_DEFLATED) as zf:
-        for plasmid in plasmids:
-            if plasmid.file_gb:
-                with plasmid.file_gb.open("rb") as gb_file:
-                    zf.writestr(
-                        f"{plasmid.id_plasmid}.gb",
-                        gb_file.read())
-                count += 1
-
-    if count == 0:
-        temp_zip.close()
-        raise Http404("Aucun plasmide selectionne n'est telechargeable")
-
-    temp_zip.seek(0)
-
-    return FileResponse(
-        temp_zip,
-        as_attachment=True,
-        filename="selection_plasmids.zip"
-    )
-
 
 def see_correspondances(request) :
     visibles = Q(is_public=True)
@@ -296,18 +176,71 @@ def see_correspondances(request) :
 SIMULATE_PAGE = "simulator/see_simulate_campagne.html"
 
 
-def see_simulate_campagne(request) :
+# Helper de visibilité ajouté pour vérifier les droits d'accès en POST
+def _visible_q(user):
+    visibles = Q(is_public=True)
+    if user.is_authenticated:
+        visibles |= Q(owner=user)
+        visibles |= Q(owner__in=get_user_same_team(user))
+    return visibles
 
-    #ptit raccourcis pour les erreurs
+
+def see_simulate_campagne(request):
+
+    visibles = _visible_q(request.user)
+
+    template_id = request.POST.get("template_id") or request.POST.get("selected_template_id")
+    if request.POST.get("clear_template"):
+        template_id = None
+    selected_template = Template.objects.filter(visibles, pk=template_id).first() if template_id else None
+
+    collection_id = request.POST.get("collection_id") or request.POST.get("selected_collection_id")
+    if request.POST.get("clear_collection"):
+        collection_id = None
+    selected_collection = CollectionPlasmids.objects.filter(visibles, pk=collection_id).first() if collection_id else None
+
+    correspondance_id = request.POST.get("correspondance_id") or request.POST.get("selected_correspondance_id")
+    if request.POST.get("clear_correspondance"):
+        correspondance_id = None
+    selected_correspondance = Correspondance.objects.filter(visibles, pk=correspondance_id).first() if correspondance_id else None
+
+    # ptit raccourcis pour les erreurs
     def error(msg):
-        return render(request, SIMULATE_PAGE, {"error": msg})
+        return render(request, SIMULATE_PAGE, {
+            "error": msg,
+            "selected_template": selected_template,
+            "selected_collection": selected_collection,
+            "selected_correspondance": selected_correspondance,
+        })
 
     if request.method == "GET":
-        return render(request, SIMULATE_PAGE, {})
+        return render(request, SIMULATE_PAGE, {
+            "selected_template": selected_template,
+            "selected_collection": selected_collection,
+            "selected_correspondance": selected_correspondance,
+        })
     if request.method != "POST":
         return HttpResponseNotAllowed(["GET", "POST"])
 
-    if request.method == "POST": # bon il est tjrs vrai mais flemme  
+    # Si l'utilisateur vient de choisir un élément en POST et revient sur le formulaire sans cliquer sur "Simuler"
+    if request.POST.get("action") != "simulate":
+        return render(request, SIMULATE_PAGE, {
+            "selected_template": selected_template,
+            "selected_collection": selected_collection,
+            "selected_correspondance": selected_correspondance,
+        })
+
+    # Si l'utilisateur vient de cliquer sur un bouton "Retirer" en POST, on réaffiche le formulaire
+    if (request.POST.get("clear_template")
+            or request.POST.get("clear_collection")
+            or request.POST.get("clear_correspondance")):
+        return render(request, SIMULATE_PAGE, {
+            "selected_template": selected_template,
+            "selected_collection": selected_collection,
+            "selected_correspondance": selected_correspondance,
+        })
+
+    if request.method == "POST":  # bon il est tjrs vrai mais flemme
 
         # On récupère les infos (lecture formulaire )
         name = (request.POST.get("name_campaign") or "").strip()
@@ -316,14 +249,24 @@ def see_simulate_campagne(request) :
         archive_seq = request.FILES.get("archive_sequence")
         file_corresp = request.FILES.get("file_corresp")
 
-        # vérification 
-        if not name: 
-            return error("Le nom de la campagne est obligatoire.") # comme ca on a bien notre pk
+        # vérification
+        if not name:
+            return error("Le nom de la campagne est obligatoire.")  # comme ca on a bien notre pk
         if len(name) > 20:
-            return error("Le nom de la campagne doit faire 20 caractères maximum.") # pour que ce soit corda avec la bd
-        if not (template_file and archive_seq and file_corresp):
-            return error("Le template, l'archive de séquences et le fichier de correspondance sont obligatoires.") #fichier minimaux pr insillyco
-    
+            return error("Le nom de la campagne doit faire 20 caractères maximum.")  # pour que ce soit corda avec la bd
+        if not (template_file or selected_template):
+            return error("Le template est obligatoire.")
+        if not (archive_seq or selected_collection):
+            return error("L'archive de séquences est obligatoire.")
+        if not (file_corresp or selected_correspondance):
+            return error("Le fichier de correspondance est obligatoire.")
+        if template_file and selected_template:
+            return error("Choisissez soit un fichier de template, soit un template existant, mais pas les deux.")
+        if archive_seq and selected_collection:
+            return error("Choisissez soit une archive .zip, soit une collection existante, mais pas les deux.")
+        if file_corresp and selected_correspondance:
+            return error("Choisissez soit un fichier de correspondance, soit une correspondance existante, mais pas les deux.")
+
         primer_pair = (request.POST.get("amorces_PCR") or "").strip()
         enzymes = (request.POST.get("enzymes") or "").strip()
         is_public = request.POST.get("is_public") == "on"
@@ -342,7 +285,12 @@ def see_simulate_campagne(request) :
 
         # Vérif du zip : utile dans les deux cas -> AVANT le test de connexion
         try:
-            plasmid_ids = _plasmids_in_zip(archive_seq)
+            # verif si on a un fichier uploadé, sinon on prend celui de la collection selectionnée
+            if archive_seq:
+                plasmid_ids = _plasmids_in_zip(archive_seq)
+            else:
+                with open(selected_collection.path_zip, "rb") as arch:
+                    plasmid_ids = _plasmids_in_zip(arch)
         except zipfile.BadZipFile:
             return error("L'archive de séquences n'est pas un fichier .zip valide.")
         if not plasmid_ids:
@@ -350,14 +298,29 @@ def see_simulate_campagne(request) :
 
         # Si Pas connecté : on simule, on renvoie le zip, et on n'enregistre RIEN
         if not request.user.is_authenticated:
+            tpl_source = None
+            corresp_source = None
+            archive_source = None
             try:
+                tpl_source = template_file or selected_template.file_csv.open("rb")
+                corresp_source = file_corresp or selected_correspondance.file_csv.open("rb")
+                archive_source = archive_seq or open(selected_collection.path_zip, "rb")
+
                 filename, content = run_simulation_anonyme(
-                    name, template_file, file_corresp, archive_seq,
+                    name, tpl_source, corresp_source, archive_source,
                     primer_pair=primer_pair, enzymes=enzymes, default_concentration=concentration,
                     primers_upload=primers_upload
                 )
             except Exception as e:
                 return error(f"Erreur pendant la simulation : {e}")
+            finally:
+                if tpl_source is not template_file and tpl_source is not None:
+                    tpl_source.close()
+                if corresp_source is not file_corresp and corresp_source is not None:
+                    corresp_source.close()
+                if archive_source is not archive_seq and archive_source is not None:
+                    archive_source.close()
+
             return render(request, "simulator/see_results.html", {
                 "anonyme": True,
                 "campagne": {
@@ -367,15 +330,14 @@ def see_simulate_campagne(request) :
                     "default_concentration": concentration,
                 },
                 "fichiers_anonyme": {
-                    "template": template_file.name,
-                    "archive": archive_seq.name,
-                    "correspondance": file_corresp.name,
+                    "template": template_file.name if template_file else selected_template.name,
+                    "archive": archive_seq.name if archive_seq else selected_collection.name,
+                    "correspondance": file_corresp.name if file_corresp else selected_correspondance.name,
                     "nb_plasmides": len(plasmid_ids),
                 },
                 "download_name": filename,
-                "download_url": "data:application/zip;base64," + base64.b64encode(content).decode(), # le zip est mis dans le lien (donc dans la page)
+                "download_url": "data:application/zip;base64," + base64.b64encode(content).decode(),  # le zip est mis dans le lien (donc dans la page)
             })
-
 
         # Connecté : on enregistre tout
         user = request.user
@@ -386,21 +348,29 @@ def see_simulate_campagne(request) :
                 or Correspondance.objects.filter(name=name).exists()
                 or CollectionPlasmids.objects.filter(name=name).exists()):
             return error(f"Le nom « {name} » existe déjà.")
-        
+
         saved_files = []  # fichiers écrits sur le disque, à supprimer si ça plante
 
         # On enregistre tout !
         try:
-            with transaction.atomic(): # permet l'annulation si erreur
-                template = Template.objects.create(
-                    name=name, owner=user, is_public=is_public, file_csv=template_file,
-                )
-                saved_files.append(template.file_csv.name)
+            with transaction.atomic():  # permet l'annulation si erreur
+                # verifie si le fichier de template est fourni, sinon on prend celui selectionné
+                if template_file:
+                    template = Template.objects.create(
+                        name=name, owner=user, is_public=is_public, file_csv=template_file,
+                    )
+                    saved_files.append(template.file_csv.name)
+                else:
+                    template = selected_template
 
-                correspondance = Correspondance.objects.create(
-                    name=name, owner=user, is_public=is_public, file_csv=file_corresp,
-                )
-                saved_files.append(correspondance.file_csv.name)
+                # verifie si le fichier de correspondance est fourni, sinon on prend celui selectionné
+                if file_corresp:
+                    correspondance = Correspondance.objects.create(
+                        name=name, owner=user, is_public=is_public, file_csv=file_corresp,
+                    )
+                    saved_files.append(correspondance.file_csv.name)
+                else:
+                    correspondance = selected_correspondance
 
                 primer = None
                 if primers_upload:
@@ -408,21 +378,21 @@ def see_simulate_campagne(request) :
                         name=name, owner=user, is_public=is_public, file_csv=primers_upload
                     )
                     saved_files.append(primer.file_csv.name)
+                if archive_seq:
+                    zip_name = default_storage.save(f"plasmids/collections/{name}.zip", archive_seq)
+                    saved_files.append(zip_name)
+                    collection = CollectionPlasmids.objects.create(
+                        name=name,
+                        is_public=is_public,
+                        owner=user,
+                        path_zip=default_storage.path(zip_name),
+                    )
+                    for p in plasmid_ids:
+                        plasmid = Plasmid.objects.get(id_plasmid=p)
+                        collection.plasmids_in.add(plasmid)
+                else:
+                    collection = selected_collection
 
-                # path_zip est un FilePathField (juste un chemin) : on écrit le zip nous-mêmes
-                zip_name = default_storage.save(f"plasmids/collections/{name}.zip", archive_seq)
-                saved_files.append(zip_name)
-                collection = CollectionPlasmids.objects.create(
-                    name=name,
-                    is_public=is_public,
-                    owner=user,
-                    path_zip=default_storage.path(zip_name)
-                    #list_id_plasmids_in=plasmid_ids,
-                )
-                for p in plasmid_ids :
-                    plasmid = Plasmid.objects.get(id_plasmid=p)
-                    collection.plasmids_in.add(plasmid)
-                    
                 campagne = Campagne.objects.create(
                     name=name,
                     template=template,
@@ -433,7 +403,7 @@ def see_simulate_campagne(request) :
                     primer_pair=primer_pair,
                     enzymes=enzymes,
                     default_concentration=concentration,
-                    primer = primer
+                    primer=primer,
                 )
 
                 resultats = run_simulation(campagne)
@@ -444,6 +414,84 @@ def see_simulate_campagne(request) :
             return error(f"Erreur pendant la simulation : {e}")
 
         return redirect("results", name_campaign=campagne.name)
+
+
+def select_template_simulation(request):
+    visibles = _visible_q(request.user)
+
+    templates = Template.objects.filter(visibles)
+
+    # Récupération des autres IDs en POST pour les conserver lors de la sélection
+    selected_collection_id = request.POST.get("selected_collection_id") or ""
+    selected_correspondance_id = request.POST.get("selected_correspondance_id") or ""
+
+    q = (request.GET.get("q") or "").strip()
+    if q:
+        templates = templates.filter(name__icontains=q)
+
+    templates = templates.select_related("owner").order_by("name")
+    pages = Paginator(templates, ELEMENTS_PAR_PAGE)
+    page = pages.get_page(request.GET.get("page"))
+
+    return render(request, "simulator/select_template_simulation.html", {
+        "page": page,
+        "total": pages.count,
+        "q": q,
+        "selected_collection_id": selected_collection_id,
+        "selected_correspondance_id": selected_correspondance_id,
+    })
+    
+
+def select_collection_simulation(request):
+    visibles = _visible_q(request.user)
+
+    collections = CollectionPlasmids.objects.filter(visibles)
+
+    # Récupération des autres IDs en POST pour les conserver lors de la sélection
+    selected_template_id = request.POST.get("selected_template_id") or ""
+    selected_correspondance_id = request.POST.get("selected_correspondance_id") or ""
+
+    q = (request.GET.get("q") or "").strip()
+    if q:
+        collections = collections.filter(name__icontains=q)
+
+    collections = collections.select_related("owner").order_by("name")
+    pages = Paginator(collections, ELEMENTS_PAR_PAGE)
+    page = pages.get_page(request.GET.get("page"))
+
+    return render(request, "simulator/select_collection_simulation.html", {
+        "page": page,
+        "total": pages.count,
+        "q": q,
+        "selected_template_id": selected_template_id,
+        "selected_correspondance_id": selected_correspondance_id,
+    })
+
+
+def select_correspondance_simulation(request):
+    visibles = _visible_q(request.user)
+
+    correspondances = Correspondance.objects.filter(visibles)
+
+    # Récupération des autres IDs en POST pour les conserver lors de la sélection
+    selected_template_id = request.POST.get("selected_template_id") or ""
+    selected_collection_id = request.POST.get("selected_collection_id") or ""
+
+    q = (request.GET.get("q") or "").strip()
+    if q:
+        correspondances = correspondances.filter(name__icontains=q)
+
+    correspondances = correspondances.select_related("owner").order_by("name")
+    pages = Paginator(correspondances, ELEMENTS_PAR_PAGE)
+    page = pages.get_page(request.GET.get("page"))
+
+    return render(request, "simulator/select_correspondance_simulation.html", {
+        "page": page,
+        "total": pages.count,
+        "q": q,
+        "selected_template_id": selected_template_id,
+        "selected_collection_id": selected_collection_id,
+    })
 
 
 
@@ -479,237 +527,6 @@ def see_collections_plasmids(request):
         "total" : pages.count,
     }
     return render(request, "simulator/see_collections_plasmids.html", context)
-
-
-def download_collection(request, collection_id) :
-    collection = get_object_or_404(
-        CollectionPlasmids,
-        id=collection_id
-    )
-    # Check droits d'accès
-    if not check_visibility(collection, request.user):
-        raise Http404("Collection not found")
-
-    file_path = collection.path_zip
-
-    if not os.path.isfile(file_path):
-        raise Http404("File not found")
-
-    return FileResponse(
-        open(file_path, "rb"),
-        as_attachment=True,
-        filename=os.path.basename(file_path)
-    )
-
-def download_correspondance(request, correspondance_id) :
-    correspondance = get_object_or_404(
-        Correspondance,
-        id=correspondance_id
-    )
-    # Check droits d'accès
-    if not correspondance.is_public:
-        if not request.user.is_authenticated:
-            raise Http404("Collection not found")
-        if correspondance.owner != request.user and (correspondance.owner not in get_user_same_team(request.user)) :
-            raise Http404("Collection not found")
-    
-    if not correspondance.file_csv:
-        raise Http404("Template file not found")
-    
-    return FileResponse(
-        correspondance.file_csv.open("rb"),
-        as_attachment=True,
-        filename=Path(correspondance.file_csv.name).name
-    )
-
-def download_campagne(request, campagne_id):
-
-    campagne = get_object_or_404(Campagne, id=campagne_id)
-
-    if not check_visibility(campagne, request.user):
-        raise Http404("Campagne not found")
-
-    temp_file = create_campagne_zip(campagne)
-    return FileResponse(
-        temp_file,
-        as_attachment=True,
-        filename=f"{campagne.name}.zip",
-        content_type="application/zip"
-    )
-
-def download_all_campagnes(request):
-
-    if request.user.is_authenticated:
-        campagnes = Campagne.objects.filter(
-            Q(is_public=True) | Q(owner=request.user) | Q(owner__in=get_user_same_team(request.user))
-        ).distinct()
-    else:
-        campagnes = Campagne.objects.filter(is_public=True)
-
-    temp_file = tempfile.SpooledTemporaryFile(
-        max_size=10 * 1024 * 1024,
-        mode="w+b"
-    )
-
-    with zipfile.ZipFile(temp_file, "w", zipfile.ZIP_DEFLATED) as zip_file:
-
-        for campagne in campagnes:
-
-            # Générer le ZIP individuel
-            campagne_zip = create_campagne_zip(campagne)
-
-            # Ajouter ce ZIP dans le ZIP global
-            zip_file.writestr(
-                f"{campagne.name}_{campagne.id}.zip",
-                campagne_zip.read()
-            )
-
-            campagne_zip.close()
-
-    temp_file.seek(0)
-
-    return FileResponse(
-        temp_file,
-        as_attachment=True,
-        filename="all_campagnes.zip",
-        content_type="application/zip"
-    )
-
-def download_all_collections(request):
-    # public collections + private collections owned by the user
-    if request.user.is_authenticated:
-        collections = CollectionPlasmids.objects.filter(
-            Q(is_public=True) | Q(owner=request.user) | Q(owner__in=get_user_same_team(request.user))
-        )
-    else:
-        collections = CollectionPlasmids.objects.filter(is_public=True)
-
-    #temporary ZIP archive
-    temp_zip = tempfile.SpooledTemporaryFile()
-    count = 0
-
-    with zipfile.ZipFile(temp_zip, "w", zipfile.ZIP_DEFLATED) as zf:
-        for c in collections:
-            file_path = c.path_zip
-            if file_path and os.path.isfile(file_path):
-                # Add each collection ZIP to the global ZIP
-                zf.write(
-                    file_path,
-                    arcname=f"{c.name}.zip"
-                )
-                count += 1
-
-    if count == 0:
-        temp_zip.close()
-        raise Http404("No downloadable collections found")
-
-    temp_zip.seek(0)
-
-    return FileResponse(
-        temp_zip,
-        as_attachment=True,
-        filename="all_collections.zip"
-    )
-
-def download_all_plasmids(request):
-    # permissions
-    if request.user.is_authenticated:
-        plasmids = Plasmid.objects.filter(
-            Q(is_public=True) | Q(collectionplasmids__owner=request.user) | Q(collectionplasmids__owner__in=get_user_same_team(request.user))
-        )
-    else:
-        plasmids = Plasmid.objects.filter(is_public=True)
-
-    temp_zip = tempfile.SpooledTemporaryFile()
-    count = 0
-
-    with zipfile.ZipFile(temp_zip, "w", zipfile.ZIP_DEFLATED) as zf:
-        for plasmid in plasmids:
-            if plasmid.file_gb:
-                with plasmid.file_gb.open("rb") as gb_file:
-                    zf.writestr(
-                        os.path.basename(plasmid.file_gb.name),
-                        gb_file.read())
-                count += 1
-
-    if count == 0:
-        temp_zip.close()
-        raise Http404("No downloadable plasmids found")
-
-    temp_zip.seek(0)
-
-    return FileResponse(
-        temp_zip,
-        as_attachment=True,
-        filename="all_plasmids.zip"
-    )
-
-
-def download_all_templates(request):
-    if request.user.is_authenticated:
-        templates = Template.objects.filter(
-            Q(is_public=True) | Q(owner=request.user) | Q(owner__in=get_user_same_team(request.user))
-        )
-    else:
-        templates = Template.objects.filter(is_public=True)
-
-    temp_zip = tempfile.SpooledTemporaryFile(max_size=10 * 1024 * 1024, mode="w+b")
-    count = 0
-
-    with zipfile.ZipFile(temp_zip, "w", zipfile.ZIP_DEFLATED) as zf:
-        for template in templates:
-            if template.file_csv:
-                with template.file_csv.open("rb") as file:
-                    filename = f"{template.pk}_{os.path.basename(template.file_csv.name)}"
-                    zf.writestr(filename, file.read())
-                count += 1
-
-    if count == 0:
-        temp_zip.close()
-        raise Http404("No downloadable templates found")
-
-    temp_zip.seek(0)
-
-    return FileResponse(
-        temp_zip,
-        as_attachment=True,
-        filename="all_templates.zip"
-    )
-
-
-def download_all_correspondances(request):
-    if request.user.is_authenticated:
-        correspondances = Correspondance.objects.filter(
-            Q(is_public=True) | Q(owner=request.user) | Q(owner__in=get_user_same_team(request.user))
-        )
-    else:
-        correspondances = Correspondance.objects.filter(is_public=True)
-
-    temp_zip = tempfile.SpooledTemporaryFile(max_size=10 * 1024 * 1024, mode="w+b")
-    count = 0
-
-    with zipfile.ZipFile(temp_zip, "w", zipfile.ZIP_DEFLATED) as zf:
-        for correspondance in correspondances:
-            if correspondance.file_csv:
-                with correspondance.file_csv.open("rb") as file:
-                    filename = f"{correspondance.pk}_{os.path.basename(correspondance.file_csv.name)}"
-                    zf.writestr(filename, file.read())
-                count += 1
-
-    if count == 0:
-        temp_zip.close()
-        raise Http404("No downloadable correspondances found")
-
-    temp_zip.seek(0)
-
-    return FileResponse(
-        temp_zip,
-        as_attachment=True,
-        filename="all_correspondances.zip"
-    )
-
-
-
 
 
 def extraction(request) :

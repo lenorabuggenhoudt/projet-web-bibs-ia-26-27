@@ -15,26 +15,62 @@
   <form class="perso-form" method="post" action="{% url 'simulate-campagne' %}" enctype="multipart/form-data">
     {% csrf_token %}
 
-    <div class="perso-field">
-      <label for="name_campaign">Nom de la campagne</label>
-      <input type="text" id="name_campaign" name="name_campaign" required>
-    </div>
+    {% if selected_template %}
+      <input type="hidden" name="selected_template_id" value="{{ selected_template.pk }}">
+    {% endif %}
+    {% if selected_collection %}
+      <input type="hidden" name="selected_collection_id" value="{{ selected_collection.pk }}">
+    {% endif %}
+    {% if selected_correspondance %}
+      <input type="hidden" name="selected_correspondance_id" value="{{ selected_correspondance.pk }}">
+    {% endif %}
 
     <div class="perso-field">
       <label for="template_file">Template rempli</label>
-      <input type="file" id="template_file" name="template_file" required>
+      <input type="file" id="template_file" name="template_file">
+      <button type="submit" formaction="{% url 'select-template-simulation' %}" formnovalidate>
+        Choisir un template existant
+      </button>
+    </div>
+    <div class="perso-field">
+      {% if selected_template %}
+          <p>Template choisi : {{ selected_template.name }}</p>
+          <button type="submit" name="clear_template" value="1" formnovalidate>Retirer</button>
+      {% endif %}
     </div>
 
     <div class="perso-field">
       <label for="archive_sequence">Archive des séquences</label>
-      <input type="file" id="archive_sequence" name="archive_sequence" required>
+      <input type="file" id="archive_sequence" name="archive_sequence">
+      <button type="submit" formaction="{% url 'select-collection-simulation' %}" formnovalidate>
+        Choisir une collection existante
+      </button>
     </div>
+    <div class="perso-field">
+      {% if selected_collection %}
+        <p>Collection choisie : {{ selected_collection.name }}</p>
+        <button type="submit" name="clear_collection" value="1" formnovalidate>Retirer</button>
+      {% endif %}
+    </div>
+
 
     <div class="perso-field">
       <label for="file_corresp">Table de correspondance</label>
-      <input type="file" id="file_corresp" name="file_corresp" required>
+      <input type="file" id="file_corresp" name="file_corresp">
+      <button type="submit" formaction="{% url 'select-correspondance-simulation' %}" formnovalidate>
+        Choisir une table de correspondance existante
+      </button>
     </div>
-
+    <div class="perso-field">
+      {% if selected_correspondance %}
+        <p>Table de correspondance choisie : {{ selected_correspondance.name }}</p>
+        <button type="submit" name="clear_correspondance" value="1" formnovalidate>Retirer</button>
+      {% endif %}
+    </div>
+    <div class="perso-field">
+      <label for="name_campaign">Nom de la campagne</label>
+      <input type="text" id="name_campaign" name="name_campaign" required>
+    </div>
     <h2>Paramètres optionnels</h2>
 
     <div class="perso-field">
@@ -73,7 +109,7 @@
     {% endif %}
 
     <div class="perso-actions">
-      <button type="submit" class="perso-btn">Simuler la campagne</button>
+      <button type="submit" name="action" value="simulate" class="perso-btn">Simuler la campagne</button>
       <a class="perso-btn ghost" href="{% url 'simulator-home' %}">Annuler</a>
     </div>
   </form>

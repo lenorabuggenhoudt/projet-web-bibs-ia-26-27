@@ -1,0 +1,68 @@
+{% extends "base.html" %}
+
+{% block title %}Choisir une collection - PlasmidForge{% endblock %}
+
+{% block content %}
+  <h1>Choisir une collection existante</h1>
+
+  <form method="get">
+    <div>
+      <label for="q">Recherche par nom</label>
+      <input type="text" id="q" name="q" value="{{ q }}">
+      <button type="submit">Rechercher</button>
+    </div>
+  </form>
+
+  {% if page.object_list %}
+    <table>
+      <thead>
+        <tr>
+          <th>Nom</th>
+          <th>Propriétaire</th>
+          <th>Visibilité</th>
+          <th>Action</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for c in page.object_list %}
+          <tr>
+            <td>{{ c.name }}</td>
+            <td>{{ c.owner|default:"-" }}</td>
+            <td>{% if c.is_public %}Public{% else %}Privé / Équipe{% endif %}</td>
+            <td>
+              <form method="post" action="{% url 'simulate-campagne' %}">
+                {% csrf_token %}
+                <input type="hidden" name="collection_id" value="{{ c.pk }}">
+                {% if selected_template_id %}
+                  <input type="hidden" name="selected_template_id" value="{{ selected_template_id }}">
+                {% endif %}
+                {% if selected_correspondance_id %}
+                  <input type="hidden" name="selected_correspondance_id" value="{{ selected_correspondance_id }}">
+                {% endif %}
+                <button type="submit">Choisir</button>
+              </form>
+            </td>
+          </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+
+    <div>
+      {% if page.has_previous %}
+        <a href="?page={{ page.previous_page_number }}&amp;q={{ q|urlencode }}{% if request.GET.template_id %}&amp;template_id={{ request.GET.template_id|urlencode }}{% endif %}{% if request.GET.correspondance_id %}&amp;correspondance_id={{ request.GET.correspondance_id|urlencode }}{% endif %}">Précédent</a>
+      {% endif %}
+
+      <span>Page {{ page.number }} sur {{ page.paginator.num_pages }} ({{ total }} résultats)</span>
+
+      {% if page.has_next %}
+        <a href="?page={{ page.next_page_number }}&amp;q={{ q|urlencode }}{% if request.GET.template_id %}&amp;template_id={{ request.GET.template_id|urlencode }}{% endif %}{% if request.GET.correspondance_id %}&amp;correspondance_id={{ request.GET.correspondance_id|urlencode }}{% endif %}">Suivant</a>
+      {% endif %}
+    </div>
+  {% else %}
+    <p>Aucune collection trouvée.</p>
+  {% endif %}
+
+  <p>
+    <a href="{% url 'simulate-campagne' %}">Retour au formulaire</a>
+  </p>
+{% endblock %}
