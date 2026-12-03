@@ -1,19 +1,8 @@
 import os
-from pathlib import Path
-from django.http import FileResponse, Http404
-from django.shortcuts import get_object_or_404
-from Bio import SeqIO
-from django.db.models import Q, Count, Min
-from django.core.files.storage import default_storage
 from django.db import transaction
-from django.http import FileResponse, Http404, HttpResponseNotAllowed
-from django.shortcuts import render, redirect, get_object_or_404
-import io
-import csv
-from django.core.files.base import ContentFile
-from django.core.files import File
+from django.http import HttpResponseNotAllowed
+from django.shortcuts import render
 from django.contrib.auth.decorators import login_required
-from .models import *
 from simulator.models import *
 from simulator.utils import *
 from simulator.views import *
@@ -21,20 +10,20 @@ from django.core.paginator import Paginator
 
 #ptit raccourcis pour les erreurs
 def error(request, msg, id_correspondance):
+    """ Function renvoyant un message à une page html """
     return render(request, UPLOAD_CORRESPONDANCE_PAGE, {"error": msg, "id_correspondance" : id_correspondance})
 
 
 UPLOAD_CORRESPONDANCE_PAGE = "designer/upload_modified_correspondance.html"
 
-@login_required
+@login_required # ssi utilisateur connecté
 def upload_modified_correspondance(request, id_correspondance) :
-
-    # Vérification de l'existence du template
+    """ Televersement d'une correspondance existante (dont l'id est id_correspondance) dans la base pour la modifier """
+    # Vérification de l'existence de la correspondance
     correspondance = Correspondance.objects.filter(id=id_correspondance).first()
-
     if not correspondance:
         return error(request, "L'identifiant de la collection n'est pas valide", id_correspondance)
-
+    # Vérification droits de modifications
     if not (correspondance.owner == request.user) :
         return error(request, "Vous n'avez pas accès à cette collection.", id_correspondance)
 
@@ -65,7 +54,6 @@ def upload_modified_correspondance(request, id_correspondance) :
         
         is_public = request.POST.get("is_public") == "on"
 
-        # Connecté : on enregistre tout
         user = request.user
 
         # verification unicité
@@ -75,19 +63,18 @@ def upload_modified_correspondance(request, id_correspondance) :
         else :
             if (Correspondance.objects.filter(name=name, owner=user).exclude(id=id_correspondance).exists()):
                 return error(request, f"Le nom « {name} » existe déjà dans vos correspondances.", id_correspondance)
-        
 
-        # On enregistre tout !
+        # On modifie
         try:
             with transaction.atomic(): # permet l'annulation si erreur
 
                 mapping = extract_dict_mapping_file(file_correspondance)
                 for p in list(mapping.keys()) :
                     try:
+                        # on vérifie que le plasmid cité dans la correspondance existe
                         plasmid = Plasmid.objects.get(id_plasmid=p)
                     except Plasmid.DoesNotExist:
-                        raise ValueError(f"Plasmid {p} introuvable en base")
-                    
+                        raise ValueError(f"Plasmid {p} introuvable dans la base")
                 correspondance.owner=user
                 correspondance.is_public=is_public
                 correspondance.name=name
@@ -104,7 +91,7 @@ def upload_modified_correspondance(request, id_correspondance) :
                     defaults={"name": name, "type": type_moclo,}
                 )
 
-                # on enleve les anciennes correspondances
+                # on enleve les anciennes correspondances (celles avant la modification)
                 PlasmideCorrespondance.objects.filter(
                     correspondance=correspondance
                 ).exclude(plasmid__id_plasmid__in=mapping.keys()).delete()
@@ -116,15 +103,13 @@ def upload_modified_correspondance(request, id_correspondance) :
 
 @login_required
 def modify_correspondance(request, id_correspondance) :
+    """ Accès à la modification de la correspondance, ssi les conditions nécessaires sont réunies """
     # vérification de propriteaire
     if (Correspondance.objects.filter(id=id_correspondance).first()) :
         correspondance = Correspondance.objects.filter(id=id_correspondance).first()
         if (correspondance.owner == request.user) :
-            return render(request, f"designer/upload_modified_correspondance.html", {
-                'id_correspondance': id_correspondance,
-            })
+            return render(request, f"designer/upload_modified_correspondance.html", {'id_correspondance': id_correspondance})
         else :
             return error(request, "Vous n'avez pas accès à cette correspondance.", id_correspondance)
-
     else :
         return error(request, "L'identifiant de cette correspondance n'est pas valide", id_correspondance)
