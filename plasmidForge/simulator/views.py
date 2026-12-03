@@ -145,24 +145,33 @@ def see_correspondances(request) :
 SIMULATE_PAGE = "simulator/see_simulate_campagne.html"
 
 
+# Helper de visibilité ajouté pour vérifier les droits d'accès en POST
+def _visible_q(user):
+    visibles = Q(is_public=True)
+    if user.is_authenticated:
+        visibles |= Q(owner=user)
+        visibles |= Q(owner__in=get_user_same_team(user))
+    return visibles
+
+
 def see_simulate_campagne(request):
-    # Récupère l'ID depuis l'URL (GET au retour de la page de sélection) 
-    # ou depuis l'input hidden (POST à la soumission)
-    
-    template_id = request.GET.get("template_id") or request.POST.get("selected_template_id")
-    if request.GET.get("clear_template"):
+
+    visibles = _visible_q(request.user)
+
+    template_id = request.POST.get("template_id") or request.POST.get("selected_template_id")
+    if request.POST.get("clear_template"):
         template_id = None
-    selected_template = Template.objects.filter(pk=template_id).first() if template_id else None
+    selected_template = Template.objects.filter(visibles, pk=template_id).first() if template_id else None
 
-    collection_id = request.GET.get("collection_id") or request.POST.get("selected_collection_id")
-    if request.GET.get("clear_collection"):
+    collection_id = request.POST.get("collection_id") or request.POST.get("selected_collection_id")
+    if request.POST.get("clear_collection"):
         collection_id = None
-    selected_collection = CollectionPlasmids.objects.filter(pk=collection_id).first() if collection_id else None
+    selected_collection = CollectionPlasmids.objects.filter(visibles, pk=collection_id).first() if collection_id else None
 
-    correspondance_id = request.GET.get("correspondance_id") or request.POST.get("selected_correspondance_id")
-    if request.GET.get("clear_correspondance"):
+    correspondance_id = request.POST.get("correspondance_id") or request.POST.get("selected_correspondance_id")
+    if request.POST.get("clear_correspondance"):
         correspondance_id = None
-    selected_correspondance = Correspondance.objects.filter(pk=correspondance_id).first() if correspondance_id else None
+    selected_correspondance = Correspondance.objects.filter(visibles, pk=correspondance_id).first() if correspondance_id else None
 
     # ptit raccourcis pour les erreurs
     def error(msg):
@@ -181,6 +190,24 @@ def see_simulate_campagne(request):
         })
     if request.method != "POST":
         return HttpResponseNotAllowed(["GET", "POST"])
+
+    # Si l'utilisateur vient de choisir un élément en POST et revient sur le formulaire sans cliquer sur "Simuler"
+    if request.POST.get("action") != "simulate":
+        return render(request, SIMULATE_PAGE, {
+            "selected_template": selected_template,
+            "selected_collection": selected_collection,
+            "selected_correspondance": selected_correspondance,
+        })
+
+    # Si l'utilisateur vient de cliquer sur un bouton "Retirer" en POST, on réaffiche le formulaire
+    if (request.POST.get("clear_template")
+            or request.POST.get("clear_collection")
+            or request.POST.get("clear_correspondance")):
+        return render(request, SIMULATE_PAGE, {
+            "selected_template": selected_template,
+            "selected_collection": selected_collection,
+            "selected_correspondance": selected_correspondance,
+        })
 
     if request.method == "POST":  # bon il est tjrs vrai mais flemme
 
@@ -304,7 +331,7 @@ def see_simulate_campagne(request):
                     saved_files.append(template.file_csv.name)
                 else:
                     template = selected_template
-                    
+
                 # verifie si le fichier de correspondance est fourni, sinon on prend celui selectionné
                 if file_corresp:
                     correspondance = Correspondance.objects.create(
@@ -356,14 +383,16 @@ def see_simulate_campagne(request):
             return error(f"Erreur pendant la simulation : {e}")
 
         return redirect("results", name_campaign=campagne.name)
-    
+
+
 def select_template_simulation(request):
-    visibles = Q(is_public=True)
-    if request.user.is_authenticated:
-        visibles |= Q(owner=request.user)
-        visibles |= Q(owner__in=get_user_same_team(request.user))
+    visibles = _visible_q(request.user)
 
     templates = Template.objects.filter(visibles)
+
+    # Récupération des autres IDs en POST pour les conserver lors de la sélection
+    selected_collection_id = request.POST.get("selected_collection_id") or ""
+    selected_correspondance_id = request.POST.get("selected_correspondance_id") or ""
 
     q = (request.GET.get("q") or "").strip()
     if q:
@@ -377,16 +406,19 @@ def select_template_simulation(request):
         "page": page,
         "total": pages.count,
         "q": q,
+        "selected_collection_id": selected_collection_id,
+        "selected_correspondance_id": selected_correspondance_id,
     })
     
 
 def select_collection_simulation(request):
-    visibles = Q(is_public=True)
-    if request.user.is_authenticated:
-        visibles |= Q(owner=request.user)
-        visibles |= Q(owner__in=get_user_same_team(request.user))
+    visibles = _visible_q(request.user)
 
     collections = CollectionPlasmids.objects.filter(visibles)
+
+    # Récupération des autres IDs en POST pour les conserver lors de la sélection
+    selected_template_id = request.POST.get("selected_template_id") or ""
+    selected_correspondance_id = request.POST.get("selected_correspondance_id") or ""
 
     q = (request.GET.get("q") or "").strip()
     if q:
@@ -400,16 +432,19 @@ def select_collection_simulation(request):
         "page": page,
         "total": pages.count,
         "q": q,
+        "selected_template_id": selected_template_id,
+        "selected_correspondance_id": selected_correspondance_id,
     })
-    
+
 
 def select_correspondance_simulation(request):
-    visibles = Q(is_public=True)
-    if request.user.is_authenticated:
-        visibles |= Q(owner=request.user)
-        visibles |= Q(owner__in=get_user_same_team(request.user))
+    visibles = _visible_q(request.user)
 
     correspondances = Correspondance.objects.filter(visibles)
+
+    # Récupération des autres IDs en POST pour les conserver lors de la sélection
+    selected_template_id = request.POST.get("selected_template_id") or ""
+    selected_collection_id = request.POST.get("selected_collection_id") or ""
 
     q = (request.GET.get("q") or "").strip()
     if q:
@@ -423,6 +458,8 @@ def select_correspondance_simulation(request):
         "page": page,
         "total": pages.count,
         "q": q,
+        "selected_template_id": selected_template_id,
+        "selected_collection_id": selected_collection_id,
     })
 
 

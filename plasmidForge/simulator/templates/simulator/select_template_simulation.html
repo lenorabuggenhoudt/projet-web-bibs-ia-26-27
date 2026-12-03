@@ -30,8 +30,17 @@
             <td>{{ t.owner|default:"-" }}</td>
             <td>{% if t.is_public %}Public{% else %}Privé / Équipe{% endif %}</td>
             <td>
-              <a href="{% url 'simulate-campagne' %}?template_id={{ t.pk }}{% if request.GET.collection_id %}&amp;collection_id={{ request.GET.collection_id|urlencode }}{% endif %}">
-                Choisir</a>
+              <form method="post" action="{% url 'simulate-campagne' %}">
+                {% csrf_token %}
+                <input type="hidden" name="template_id" value="{{ t.pk }}">
+                {% if selected_collection_id %}
+                  <input type="hidden" name="selected_collection_id" value="{{ selected_collection_id }}">
+                {% endif %}
+                {% if selected_correspondance_id %}
+                  <input type="hidden" name="selected_correspondance_id" value="{{ selected_correspondance_id }}">
+                {% endif %}
+                <button type="submit">Choisir</button>
+              </form>
             </td>
           </tr>
         {% endfor %}
@@ -40,13 +49,13 @@
 
     <div>
       {% if page.has_previous %}
-        <a href="?page={{ page.previous_page_number }}&q={{ q }}">Précédent</a>
+        <a href="?page={{ page.previous_page_number }}&amp;q={{ q|urlencode }}{% if request.GET.collection_id %}&amp;collection_id={{ request.GET.collection_id|urlencode }}{% endif %}{% if request.GET.correspondance_id %}&amp;correspondance_id={{ request.GET.correspondance_id|urlencode }}{% endif %}">Précédent</a>
       {% endif %}
 
       <span>Page {{ page.number }} sur {{ page.paginator.num_pages }} ({{ total }} résultats)</span>
 
       {% if page.has_next %}
-        <a href="?page={{ page.next_page_number }}&q={{ q }}">Suivant</a>
+        <a href="?page={{ page.next_page_number }}&amp;q={{ q|urlencode }}{% if request.GET.collection_id %}&amp;collection_id={{ request.GET.collection_id|urlencode }}{% endif %}{% if request.GET.correspondance_id %}&amp;correspondance_id={{ request.GET.correspondance_id|urlencode }}{% endif %}">Suivant</a>
       {% endif %}
     </div>
   {% else %}
