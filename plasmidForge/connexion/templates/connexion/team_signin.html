@@ -3,28 +3,28 @@
 {% block title %}Rejoindre une équipe - PlasmidForge{% endblock %}
 
 {% block content %}
+    <a class="retour" href="{% url 'connexion-profil' %}">&larr; Retour au profil</a>
 
-<div class="perso-container">
-
-    <h1>Créer une équipe</h1>
-
-    <p>
-        Rejoignez une équipe, pour mieux collaborer.
+    <p class="label-haut">Compte</p>
+    <h1 class="perso-title">Rejoindre une équipe</h1>
+    <p class="intro-page">
+        Entrez le nom de l'équipe et le mot de passe qu'on vous a transmis.
     </p>
 
-   
-<form method="POST">
-    {% csrf_token %}
+    <form class="perso-form" method="post">
+        {% csrf_token %}
 
-    {{ form.as_p }}
+        {% for field in form %}
+        <div class="perso-field">
+            <label for="{{ field.id_for_label }}">{{ field.label }}</label>
+            {{ field }}
+            {{ field.errors }}
+        </div>
+        {% endfor %}
 
-    <button type="submit">Rejoindre</button>
-</form>
-
-    <a href="{% url 'connexion-profil' %}">
-        Retour au profil
-    </a>
-
-</div>
-
+        <div class="perso-actions">
+            <button type="submit" class="perso-btn">Rejoindre</button>
+            <a class="perso-btn ghost" href="{% url 'connexion-profil' %}">Annuler</a>
+        </div>
+    </form>
 {% endblock %}

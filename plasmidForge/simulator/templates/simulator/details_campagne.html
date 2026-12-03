@@ -1,80 +1,82 @@
-
 {% extends "base.html" %}
 
 {% block title %}Campagnes - PlasmidForge{% endblock %}
 
 {% block content %}
+    <a class="retour" href="{% url 'see-campagnes' %}">&larr; Retour aux campagnes</a>
 
-<a class="retour" href="{% url 'see-campagnes' %}">&larr; Retour</a>
+    <p class="label-haut">Simulator</p>
+    <h1 class="perso-title">Détail de la campagne</h1>
 
-{% for camp in campagne %}
+    {% for camp in campagne %}
 
-    <article>
+        <div class="perso-panel">
+            <h2 class="perso-title" style="font-size:18px; margin:0 0 10px">
+                {{ camp.name }}
+                {% if camp.is_public %}
+                    <span class="perso-badge">publique</span>
+                {% else %}
+                    <span class="perso-badge prive">privée</span>
+                {% endif %}
+            </h2>
 
-        <hr>
+            <dl class="perso-dl">
+            <dt>Propriétaire</dt>
+            <dd>{{ camp.owner }}</dd>
+            </dl>
+        </div>
 
-        <h3>{{ camp.name }}</h3>
+        <div class="perso-grid">
 
-        <p>
-            <strong>Visibilité :</strong>
-            {% if camp.is_public %}
-                Publique
-            {% else %}
-                Privée
-            {% endif %}
-        </p>
+            <div class="perso-panel">
+                <h3 class="perso-title" style="font-size:16px; margin:0 0 10px">Fichiers associés</h3>
+                <dl class="perso-dl">
+                    <dt>Collection</dt>
+                    <dd><a href="{% url 'download_collection' camp.collection.id %}">{{ camp.collection.name }}</a></dd>
+                    <dt>Template</dt>
+                    <dd><a href="{% url 'download_template' camp.template.id %}">{{ camp.template.name }}</a></dd>
+                    <dt>Correspondance</dt>
+                    <dd><a href="{% url 'download_correspondance' camp.correspondance.id %}">{{ camp.correspondance.name }}</a></dd>
+                </dl>
+            </div>
 
-        <p><strong>Propriétaire :</strong> {{ camp.owner }}</p>
+            <div class="perso-panel">
+                <h3 class="perso-title" style="font-size:16px; margin:0 0 10px">Paramètres</h3>
+                <dl class="perso-dl">
+                    <dt>Primer</dt>
+                    <dd>
+                    {% if camp.primer %}
+                        <a href="{% url 'download_primer' camp.primer.id %}">{{ camp.primer.name }}</a>
+                    {% else %}
+                        <span class="perso-meta">non défini</span>
+                    {% endif %}
+                    </dd>
+                    <dt>Paire de primers</dt>
+                    <dd>{{ camp.primer_pair|default:"—" }}</dd>
+                    <dt>Enzymes</dt>
+                    <dd>{{ camp.enzymes|default:"—" }}</dd>
+                    <dt>Concentration</dt>
+                    <dd>
+                    {% if camp.concentration %}
+                    <a href="{% url 'download_concentration' camp.concentration.id %}">{{ camp.concentration.name }}</a>
+                    {% else %}
+                    <span class="perso-meta">non défini</span>
+                    {% endif %}
+                    </dd>
+                    <dt>Concentration par défaut</dt>
+                    <dd>{{ camp.default_concentration|default:"—" }}</dd>
+                </dl>
+            </div>
 
-        <h4>Fichiers associés</h4>
+        </div>
 
-        <ul>
-            <li>
-                <strong>Collection :</strong>
-                <a href="{% url 'download_collection' camp.collection.id %}"> {{ camp.collection.name }}</a>
-            </li>
+        <div class="perso-actions">
+        <a class="perso-btn" href="{% url 'download_campagne' camp.id %}">Télécharger la campagne complète</a>
+        </div>
 
-            <li>
-                <strong>Template :</strong>
-                <a href="{% url 'download_template' camp.template.id %}"> {{ camp.template.name }} </a>
-            </li>
+        {% empty %}
 
-            <li>
-                <strong>Correspondance :</strong>
-                <a href="{% url 'download_correspondance' camp.correspondance.id %}"> {{ camp.correspondance.name }} </a>
-            </li>
-        </ul>
+        <div class="perso-empty">Aucune campagne disponible.</div>
 
-        <h4>Paramètres de la campagne</h4>
-
-        <ul>
-            <strong>Primer :</strong>
-            {% if camp.primer %}
-                <a href="{% url 'download_primer' camp.primer.id %}">{{ camp.primer.name }}</a>
-            {% else %}
-                Non défini
-            {% endif %}
-            <li><strong>Paire de primers :</strong> {{ camp.primer_pair|default:"Non définie" }}</li>
-            <li><strong>Enzymes :</strong> {{ camp.enzymes|default:"Non définies" }}</li>
-            <strong>Concentration :</strong>
-            {% if camp.concentration %}
-                <a href="{% url 'download_concentration' camp.concentration.id %}">{{ camp.concentration.name }}</a>
-            {% else %}
-                Non défini
-            {% endif %}
-            <li><strong>Concentration par défaut :</strong> {{ camp.default_concentration|default:"Non définie" }}</li>
-        </ul>
-
-        <p>
-            <a href="{% url 'download_campagne' camp.id %}"> Télécharger la campagne complète </a>
-        </p>
-
-    </article>
-
-{% empty %}
-
-    <p>Aucune campagne disponible.</p>
-
-{% endfor %}
-
+    {% endfor %}
 {% endblock %}

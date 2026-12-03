@@ -1,13 +1,38 @@
-<!DOCTYPE html>
-<html>
-<head>
-    <title>Designer</title>
-</head>
-<body>
-    <h1>Welcome to PlasmidForge Designer, ici on est là pour faire des templates</h1>
-    <h2>C'est-à-dire qu'on va vous filer un peeetit formulaire que vous allez remplir pour faire des templates</h2>
+{% extends "base.html" %}
 
-    <a href="{% url 'designer-create-template' %}"><button>Créer un template</button></a>
-    <a href="{% url 'simulator-find-templates' %}"><button>Modifier un template</button></a>
-</body>
-</html>
+{% block title %}Designer - PlasmidForge{% endblock %}
+
+{% block content %}
+    <p class="label-haut">Module</p>
+    <h1 class="perso-title">Designer</h1>
+    <p class="intro-page">
+        Construisez le patron d'un template de campagne, puis complétez-le hors ligne
+        avant de le téléverser dans votre bibliothèque.
+    </p>
+
+    <div class="perso-grid">
+
+        <div class="perso-panel">
+            <h2 class="perso-title" style="font-size:18px; margin:0 0 6px">Créer un template</h2>
+            <p class="intro-page">
+            Un formulaire génère un fichier .xlsx prêt à remplir, avec le nombre de
+            colonnes et les enzymes de votre choix.
+            </p>
+            <div class="perso-actions">
+                <a class="perso-btn" href="{% url 'designer-create-template' %}">Créer un template</a>
+            </div>
+        </div>
+
+        <div class="perso-panel">
+            <h2 class="perso-title" style="font-size:18px; margin:0 0 6px">Modifier un template</h2>
+            <p class="intro-page">
+                Repartez d'un template existant de la bibliothèque pour en produire une
+                nouvelle version.
+            </p>
+            <div class="perso-actions">
+                <a class="perso-btn ghost" href="{% url 'simulator-find-templates' %}">Parcourir les templates</a>
+            </div>
+        </div>
+
+    </div>
+{% endblock %}

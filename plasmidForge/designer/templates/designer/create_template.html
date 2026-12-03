@@ -1,35 +1,44 @@
-<!DOCTYPE html>
-<html>
-<head><title>Créer un patron de template</title></head>
-<body>
-    <h1>Créer un template</h1>
-    <form method="post">
+{% extends "base.html" %}
+
+{% block title %}Créer un template - PlasmidForge{% endblock %}
+
+{% block content %}
+    <a class="retour" href="{% url 'designer-home' %}">&larr; Retour au Designer</a>
+
+    <p class="label-haut">Designer</p>
+    <h1 class="perso-title">Créer un template</h1>
+    <p class="intro-page">
+        Ces quelques informations suffisent à produire le patron. Vous le remplirez
+        ensuite dans un tableur avant de le téléverser.
+    </p>
+
+    <form class="perso-form" method="post">
         {% csrf_token %}
 
-        <p>
-            <label for="template_name">Nom du fichier .xlsx :</label>
+        <div class="perso-field">
+            <label for="template_name">Nom du fichier .xlsx</label>
             <input type="text" id="template_name" name="template_name" maxlength="20" required>
-        </p>
+        </div>
 
-        <h2>Assembly settings</h2>
-        <p>
-            <label for="enzymes">Enzymes de restriction :</label>
-            <input type="text" id="enzymes" name="enzymes"
-                   placeholder="BsaI, BsmBI" required>
-            <br><small>Séparez les enzymes par des virgules.</small>
-        </p>
-        <p>
-            <label for="name">Name :</label>
+        <div class="perso-field">
+            <label for="enzymes">Enzymes de restriction</label>
+            <input type="text" id="enzymes" name="enzymes" placeholder="BsaI, BsmBI" required>
+            <p class="perso-help">Séparez les enzymes par des virgules.</p>
+        </div>
+
+        <div class="perso-field">
+            <label for="name">Nom de la campagne</label>
             <input type="text" id="name" name="name" required>
-        </p>
-        <p>
-            <label for="nb_parts">Nombre de colonnes (parts) :</label>
-            <input type="number" id="nb_parts" name="nb_parts"
-                   value="8" min="1" max="50" required>
-        </p>
+        </div>
 
-        <button type="submit">Soumettre</button>
+        <div class="perso-field">
+            <label for="nb_parts">Nombre de colonnes (parts)</label>
+            <input type="number" id="nb_parts" name="nb_parts" value="8" min="1" max="50" required>
+        </div>
+
+        <div class="perso-actions">
+            <button type="submit" class="perso-btn">Générer le patron</button>
+            <a class="perso-btn ghost" href="{% url 'designer-home' %}">Annuler</a>
+        </div>
     </form>
-    <a href="{% url 'designer-home' %}">Retour</a>
-</body>
-</html>
+{% endblock %}

@@ -31,6 +31,7 @@
         <th>Visibilité</th>
         <th class="num">Correspondances</th>
         <th></th>
+        <th></th>
       </tr>
     </thead>
     <tbody>
@@ -62,14 +63,14 @@
       </td>
 
       {% if request.user.is_authenticated and corr.owner == request.user %}
-            <td>
-            <form method="post" action="{% url 'modify_correspondance' corr.id %}">
-              {% csrf_token %}
-              <button type="submit" class="perso-btn" onclick="return confirm('Modifier la correspondance « {{ corr.name }} » ?');">
-                Modifier
-              </button>
-            </form>
-            </td>
+      <td>
+        <form method="post" action="{% url 'modify_correspondance' corr.id %}">
+          {% csrf_token %}
+          <button type="submit" class="perso-btn" onclick="return confirm('Modifier la correspondance « {{ corr.name }} » ?');">
+            Modifier
+          </button>
+        </form>
+      </td>
       {% endif %}
 
 

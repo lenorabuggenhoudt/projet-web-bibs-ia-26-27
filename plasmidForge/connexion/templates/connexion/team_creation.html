@@ -3,44 +3,33 @@
 {% block title %}Créer une équipe - PlasmidForge{% endblock %}
 
 {% block content %}
+    <a class="retour" href="{% url 'connexion-profil' %}">&larr; Retour au profil</a>
 
-<div class="perso-container">
-
-    <h1>Créer une équipe</h1>
-
-    <p>
-        Créez votre équipe et invitez d'autres utilisateurs à la rejoindre en leur transmettant le nom de l'équipe et son mot de passe.
+    <p class="label-haut">Compte</p>
+    <h1 class="perso-title">Créer une équipe</h1>
+    <p class="intro-page">
+        Créez votre équipe, puis transmettez son nom et son mot de passe aux personnes
+        que vous voulez inviter.
     </p>
 
-    <form method="POST">
+    <form class="perso-form" method="post">
         {% csrf_token %}
 
-        <p>
-            <label for="{{ form.name_team.id_for_label }}">
-                Nom de l'équipe
-            </label>
+        <div class="perso-field">
+            <label for="{{ form.name_team.id_for_label }}">Nom de l'équipe</label>
             {{ form.name_team }}
             {{ form.name_team.errors }}
-        </p>
+        </div>
 
-        <p>
-            <label for="{{ form.password.id_for_label }}">
-                Mot de passe
-            </label>
+        <div class="perso-field">
+            <label for="{{ form.password.id_for_label }}">Mot de passe</label>
             {{ form.password }}
             {{ form.password.errors }}
-        </p>
+        </div>
 
-        <button type="submit">
-            Créer mon équipe
-        </button>
-
+        <div class="perso-actions">
+            <button type="submit" class="perso-btn">Créer mon équipe</button>
+            <a class="perso-btn ghost" href="{% url 'connexion-profil' %}">Annuler</a>
+        </div>
     </form>
-
-    <a href="{% url 'connexion-profil' %}">
-        Retour au profil
-    </a>
-
-</div>
-
 {% endblock %}

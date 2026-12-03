@@ -1,29 +1,53 @@
-<!DOCTYPE html>
-<html>
-<head><title>Le patron de template a été créé</title></head>
-<body>
-    <h1>Template créé</h1>
+{% extends "base.html" %}
 
-    <p>Le template <strong>{{ template_name }}</strong> a été généré
-       ({{ nb_parts }} colonne{{ nb_parts|pluralize }}).</p>
-    <ul>
-        <li>Enzymes : {{ enzymes }}</li>
-        <li>Name : {{ name }}</li>
+{% block title %}Template créé - PlasmidForge{% endblock %}
+
+{% block content %}
+    <a class="retour" href="{% url 'designer-home' %}">&larr; Retour au Designer</a>
+
+    <p class="label-haut">Designer</p>
+    <h1 class="perso-title">Template créé</h1>
+    <p class="intro-page">
+        Le patron <strong>{{ template_name }}</strong> a été généré avec
+        {{ nb_parts }} colonne{{ nb_parts|pluralize }}.
+    </p>
+
+    <div class="perso-panel">
+        <dl class="perso-dl">
+        <dt>Enzymes</dt>
+        <dd>{{ enzymes }}</dd>
+        <dt>Nom de la campagne</dt>
+        <dd>{{ name }}</dd>
+        <dt>Colonnes</dt>
+        <dd>{{ nb_parts }}</dd>
+        </dl>
+    </div>
+
+    <ul class="perso-messages">
+        <li>
+            Le fichier n'est pas enregistré sur le serveur. Si vous quittez cette page
+            sans le télécharger, il faudra le regénérer.
+        </li>
     </ul>
 
-    <h2>1. Téléchargé le patron du template. </h2>
-    <p><a href="{{ download_url }}" download="{{ download_name }}">
-        Télécharger {{ download_name }}
-    </a></p>
+    <h2 class="perso-title" style="font-size:18px">1. Télécharger le patron</h2>
+    <div class="perso-actions">
+        <a class="perso-btn" href="{{ download_url }}" download="{{ download_name }}">
+            Télécharger {{ download_name }}
+        </a>
+    </div>
 
-    <p><em>Attention : le fichier n'est pas enregistré. Si vous quittez cette page,
-       il faudra le regénérer.</em></p>
+    <h2 class="perso-title" style="font-size:18px">2. Compléter le fichier</h2>
+    <p class="intro-page">
+        Ouvrez-le dans un tableur et remplissez les cellules en vert.
+    </p>
 
-    <h2> 2. MOdifiez votre template en local (les cellules en vert). </h2>
-
-    <h2> 3. Televerser votre Template finis pour le rentrer dans votre bibliothèque.</h2>
-    
-    <a href="{% url 'upload-template' %}"><button>Téléverser ce template</button></a><br><br>
-    <a href="{% url 'designer-home' %}"><button>Retour au Designer</button></a>
-</body>
-</html>
+    <h2 class="perso-title" style="font-size:18px">3. Téléverser le template fini</h2>
+    <p class="intro-page">
+        Une fois complété, ajoutez-le à votre bibliothèque pour l'utiliser dans une campagne.
+    </p>
+    <div class="perso-actions">
+        <a class="perso-btn" href="{% url 'upload-template' %}">Téléverser ce template</a>
+        <a class="perso-btn ghost" href="{% url 'designer-home' %}">Retour au Designer</a>
+    </div>
+{% endblock %}
