@@ -37,103 +37,6 @@ def home(request):
     """ Page d'accueil de Simulator """
     return render(request, "simulator/home_simulator.html", {})
 
-def see_public_campagne_template(request) :
-    """ Selectionne les templates visibles par l'user et les affiche """
-
-    # Selection des campagnes visibles par l'user
-    list_of_users = get_user_same_team(request.user)
-    visibles = Q(is_public=True)
-    if request.user.is_authenticated :
-        visibles |= Q(owner=request.user)
-        visibles |= Q(owner__in=get_user_same_team(request.user))
-
-    templates = Template.objects.filter(visibles)
-
-    # select_related va chercher le proprietaire dans la meme requete
-    templates = templates.select_related("owner")
-    templates = templates.order_by("name")
-
-    # permet la pagination de l'affichage
-    pages = Paginator(templates, ELEMENTS_PAR_PAGE)
-    page = pages.get_page(request.GET.get("page"))
-
-    context = {
-        "page" : page,
-        "total" : pages.count,
-    }
-    return render(request, "simulator/see_public_templates.html", context)
-
-def see_plasmid(request):
-    # Un plasmide est visible s'il est public, ou s'il appartient à l'utilisatrice connectée
-    visibles = Q(is_public=True)
-    if request.user.is_authenticated:
-        visibles |= Q(collectionplasmids__owner=request.user)  # all the palsmids in a collection owned by the user
-        visibles |= Q(collectionplasmids__owner__in=get_user_same_team(request.user))
-
-    plasmides = Plasmid.objects.filter(visibles).distinct()
-
-    form = RecherchePlasmidForm(request.GET or None)
-
-    if form.is_bound and not form.is_valid():
-        plasmides = plasmides.none()
-    elif form.is_valid():
-        critere = form.cleaned_data
-        if critere["q"]:
-            plasmides = plasmides.filter(entrees__name__icontains=critere["q"])
-        if critere["motif"]:
-            plasmides = plasmides.filter(sequence__icontains=critere["motif"])
-        if critere["lg_min"] is not None:
-            plasmides = plasmides.filter(length__gte=critere["lg_min"])
-        if critere["lg_max"] is not None:
-            plasmides = plasmides.filter(length__lte=critere["lg_max"])
-        if critere["identifiant"]:
-            plasmides = plasmides.filter(id_plasmid__icontains=critere["identifiant"])
-        if critere["enzyme"]:
-            for enzyme in critere["enzyme"]:
-                plasmides = plasmides.filter(enzyme__icontains=enzyme)
-        if critere["types"]:
-            plasmides = plasmides.filter(entrees__type__in=critere["types"])
-        if critere["sans_type"]:
-            # Un plasmide est "sans type" si aucune entree de correspondance ne lui en donne
-            avec_type = PlasmideCorrespondance.objects.exclude(type="").values("plasmid")
-            plasmides = plasmides.exclude(id__in=avec_type)
-    
-    plasmides = plasmides.annotate(nom_tri=Min("entrees__name"))
-
-    tri = request.GET.get("tri", "id")
-    sens = request.GET.get("sens", "asc")
-    champ = TRIS_PLASMID.get(tri, "id_plasmid")
-
-    if sens == "desc":
-        plasmides = plasmides.order_by("-" + champ)
-        sens_inverse = "asc"
-    else:
-        plasmides = plasmides.order_by(champ)
-        sens_inverse = "desc"
-
-    # prefetch_related charge toutes les entrees en une requete
-    plasmides = plasmides.prefetch_related("entrees")
-
-    pages = Paginator(plasmides, ELEMENTS_PAR_PAGE)
-    page = pages.get_page(request.GET.get("page"))
-
-    # Pour que les liens de tri et de pagination conservent les critères de recherche
-    criteres_url = request.GET.copy()
-    criteres_url.pop("tri", None)
-    criteres_url.pop("sens", None)
-    criteres_url.pop("page", None)
-
-    context = {
-        "form" : form,
-        "page" : page,
-        "total" : pages.count,
-        "tri" : tri,
-        "sens" : sens,
-        "sens_inverse" : sens_inverse,
-        "criteres_url" : criteres_url.urlencode(),
-    }
-    return render(request, "simulator/see_plasmids.html", context)
-
 # Renvoie seulement la sequence d_un plasmide, sans le reste de la page : la liste
 # s_en sert au clic sur une ligne. Mettre les 50 sequences d_une page directement
 # dans le tableau la ferait passer de 40 Ko a plus de 680 Ko, meme sans rien ouvrir.
@@ -160,30 +63,7 @@ def _plasmids_in_zip(uploaded_zip):
     return ids
 
 
-
-def see_correspondances(request) :
-    visibles = Q(is_public=True)
-    if request.user.is_authenticated:
-        visibles |= Q(owner=request.user) 
-        visibles |= Q(owner__in=get_user_same_team(request.user))
-
-    correspondances = Correspondance.objects.filter(visibles)
-    correspondances = correspondances.select_related("owner")
-    correspondances = correspondances.annotate(nb_plasmides=Count("plasmids_in"))
-    correspondances = correspondances.order_by("name")
-
-    pages = Paginator(correspondances, ELEMENTS_PAR_PAGE)
-    page = pages.get_page(request.GET.get("page"))
-
-    context = {
-        "page" : page,
-        "total" : pages.count,
-    }
-    return render(request, "simulator/see_correspondances.html", context)
-
-
 SIMULATE_PAGE = "simulator/see_simulate_campagne.html"
-
 
 def see_simulate_campagne(request):
     # Récupère l'ID depuis l'URL (GET au retour de la page de sélection) 
@@ -465,6 +345,8 @@ def select_correspondance_simulation(request):
         "q": q,
     })
 
+# ---------------------------------- Visualisation --------------------------------------------------------
+
 
 def see_results(request, name_campaign):
     campagne = get_object_or_404(Campagne, name=name_campaign)
@@ -476,8 +358,111 @@ def see_results(request, name_campaign):
                   {"campagne": campagne, "resultats": resultats})
 
 
+def see_public_campagne_template(request) :
+    """ Selectionne les templates visibles par l'user et les affiche """
+
+    # Selection des campagnes visibles par l'user
+    list_of_users = get_user_same_team(request.user)
+    visibles = Q(is_public=True)
+    if request.user.is_authenticated :
+        visibles |= Q(owner=request.user)
+        visibles |= Q(owner__in=get_user_same_team(request.user))
+
+    templates = Template.objects.filter(visibles)
+
+    # select_related va chercher le proprietaire dans la meme requete
+    templates = templates.select_related("owner")
+    templates = templates.order_by("name")
+
+    # permet la pagination de l'affichage
+    pages = Paginator(templates, ELEMENTS_PAR_PAGE)
+    page = pages.get_page(request.GET.get("page"))
+
+    context = {
+        "page" : page,
+        "total" : pages.count,
+    }
+    return render(request, "simulator/see_public_templates.html", context)
+
+def see_plasmid(request):
+    """Visualisation des palsmids accessibles par l'utilisateur"""
+
+    # Selection plasmids publiques
+    # Un plasmide est visible s'il est public, ou s'il appartient à l'utilisatrice connectée
+    visibles = Q(is_public=True)
+    if request.user.is_authenticated:
+        visibles |= Q(collectionplasmids__owner=request.user)  # all the palsmids in a collection owned by the user
+        visibles |= Q(collectionplasmids__owner__in=get_user_same_team(request.user))
+
+    plasmides = Plasmid.objects.filter(visibles).distinct()
+
+    # Recherche de plasmids
+    form = RecherchePlasmidForm(request.GET or None)
+
+    if form.is_bound and not form.is_valid():
+        plasmides = plasmides.none()
+    elif form.is_valid():
+        critere = form.cleaned_data
+        if critere["q"]:
+            plasmides = plasmides.filter(entrees__name__icontains=critere["q"])
+        if critere["motif"]:
+            plasmides = plasmides.filter(sequence__icontains=critere["motif"])
+        if critere["lg_min"] is not None:
+            plasmides = plasmides.filter(length__gte=critere["lg_min"])
+        if critere["lg_max"] is not None:
+            plasmides = plasmides.filter(length__lte=critere["lg_max"])
+        if critere["identifiant"]:
+            plasmides = plasmides.filter(id_plasmid__icontains=critere["identifiant"])
+        if critere["enzyme"]:
+            for enzyme in critere["enzyme"]:
+                plasmides = plasmides.filter(enzyme__icontains=enzyme)
+        if critere["types"]:
+            plasmides = plasmides.filter(entrees__type__in=critere["types"])
+        if critere["sans_type"]:
+            # Un plasmide est "sans type" si aucune entree de correspondance ne lui en donne
+            avec_type = PlasmideCorrespondance.objects.exclude(type="").values("plasmid")
+            plasmides = plasmides.exclude(id__in=avec_type)
+    
+    plasmides = plasmides.annotate(nom_tri=Min("entrees__name"))
+
+    tri = request.GET.get("tri", "id")
+    sens = request.GET.get("sens", "asc")
+    champ = TRIS_PLASMID.get(tri, "id_plasmid")
+
+    if sens == "desc":
+        plasmides = plasmides.order_by("-" + champ)
+        sens_inverse = "asc"
+    else:
+        plasmides = plasmides.order_by(champ)
+        sens_inverse = "desc"
+
+    # prefetch_related charge toutes les entrees en une requete
+    plasmides = plasmides.prefetch_related("entrees")
+
+    pages = Paginator(plasmides, ELEMENTS_PAR_PAGE)
+    page = pages.get_page(request.GET.get("page"))
+
+    # Pour que les liens de tri et de pagination conservent les critères de recherche
+    criteres_url = request.GET.copy()
+    criteres_url.pop("tri", None)
+    criteres_url.pop("sens", None)
+    criteres_url.pop("page", None)
+
+    context = {
+        "form" : form,
+        "page" : page,
+        "total" : pages.count,
+        "tri" : tri,
+        "sens" : sens,
+        "sens_inverse" : sens_inverse,
+        "criteres_url" : criteres_url.urlencode(),
+    }
+    return render(request, "simulator/see_plasmids.html", context)
 
 def see_collections_plasmids(request):
+    """Visualisation des collections accessibles à l'utilisateurs """
+
+    # Selection des collections
     visibles = Q(is_public=True)
     if request.user.is_authenticated:
         visibles |= Q(owner=request.user)
@@ -500,13 +485,61 @@ def see_collections_plasmids(request):
     return render(request, "simulator/see_collections_plasmids.html", context)
 
 
+def see_campagnes(request) :
+    """Visualisation des campagnes accessibles à l'utilisateur"""
+    context = {}
+    visible_campagnes = []
+    for c in Campagne.objects.all() :
+        if check_visibility(c, request.user) :
+            res = get_campagne_results(c) 
+            visible_campagnes.append((c ,res))
+
+    context['campagnes'] = visible_campagnes
+    return render(request, 'simulator/see_campagnes.html', context)
+
+def details_campagne(request, campagne_id) :
+    """Visualisation des détails d'une campagne (ayant comme id campagne_id)"""
+    campagne = get_object_or_404(
+        Campagne,
+        id=campagne_id
+    )
+
+    if not check_visibility(campagne, request.user):
+        raise Http404("Campagne not found")
+
+    context = {'campagne' : [campagne]}
+    return render(request, "simulator/details_campagne.html", context)
 
 
+def see_correspondances(request) :
+    """Visualisation des correspondances accessibles par l'utilisateur"""
 
+    # Selection des correspondances
+    visibles = Q(is_public=True)
+    if request.user.is_authenticated:
+        visibles |= Q(owner=request.user) 
+        visibles |= Q(owner__in=get_user_same_team(request.user))
 
-# ---- extract plasmids used in correspondance file
+    correspondances = Correspondance.objects.filter(visibles)
+    correspondances = correspondances.select_related("owner")
+    correspondances = correspondances.annotate(nb_plasmides=Count("plasmids_in"))
+    correspondances = correspondances.order_by("name")
+
+    pages = Paginator(correspondances, ELEMENTS_PAR_PAGE)
+    page = pages.get_page(request.GET.get("page"))
+
+    context = {
+        "page" : page,
+        "total" : pages.count,
+    }
+    return render(request, "simulator/see_correspondances.html", context)
+
+# --------------------------------------------------------------------------------------------
+
+# -----
 def extract_dict_mapping_file(f):
     """
+    Extract plasmids used in correspondance file
     f : fichier (InMemoryUploadedFile).
     Return {id_plasmid: (name, type)}
     """
@@ -521,28 +554,4 @@ def extract_dict_mapping_file(f):
     return mapping
 
 # -----
-
-
-def see_campagnes(request) :
-    context = {}
-    visible_campagnes = []
-    for c in Campagne.objects.all() :
-        if check_visibility(c, request.user) :
-            res = get_campagne_results(c) 
-            visible_campagnes.append((c ,res))
-
-    context['campagnes'] = visible_campagnes
-    return render(request, 'simulator/see_campagnes.html', context)
-
-def details_campagne(request, campagne_id) :
-    campagne = get_object_or_404(
-        Campagne,
-        id=campagne_id
-    )
-
-    if not check_visibility(campagne, request.user):
-        raise Http404("Campagne not found")
-
-    context = {'campagne' : [campagne]}
-    return render(request, "simulator/details_campagne.html", context)
     
