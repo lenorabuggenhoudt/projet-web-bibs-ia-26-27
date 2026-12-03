@@ -8,6 +8,8 @@ from pathlib import Path
 from django.core.files import File
 from .models import User, Resultats, DEFAULT_MASS_CONCENTRATION
 import os
+import io
+import csv
 import insillyclo.data_source
 import insillyclo.observer
 import insillyclo.simulator
