@@ -7,6 +7,8 @@ from simulator.models import *
 from simulator.utils import *
 from simulator.views import *
 from django.core.paginator import Paginator
+from django.contrib import messages
+from django.shortcuts import redirect
 
 #ptit raccourcis pour les erreurs
 def error(request, msg, id_correspondance):
@@ -35,6 +37,7 @@ def upload_modified_correspondance(request, id_correspondance) :
     if request.method == "POST": # toujours vrai
         # On récupère les infos (lecture formulaire )
         name = (request.POST.get("name_correspondance") or "").strip()
+        correspondance_name = name
         file_correspondance = request.FILES.get("correspondance_file")
 
         # vérification 
@@ -96,10 +99,14 @@ def upload_modified_correspondance(request, id_correspondance) :
                     correspondance=correspondance
                 ).exclude(plasmid__id_plasmid__in=mapping.keys()).delete()
 
+                messages.success(request, f"La correspondance « {correspondance_name} » a bien été modifiée.")
+
+                return redirect("see-correspondance")
+                
         except Exception as e:
             return error(request, f"Erreur pendant le televersement : {e}", id_correspondance)
 
-        return render(request, "designer/upload_modified_correspondance.html", {"televersement" : name, "id_correspondance" : id_correspondance})
+        return render(request, "simulator/see_correspondances.html", {"televersement" : correspondance_name, "id_correspondance" : id_correspondance})
 
 @login_required
 def modify_correspondance(request, id_correspondance) :
