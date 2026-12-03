@@ -24,17 +24,9 @@
           <td>{{ corresp.owner|default:"-" }}</td>
           <td>{% if corresp.is_public %}Public{% else %}Privé / Équipe{% endif %}</td>
           <td>
-            <form method="post" action="{% url 'simulate-campagne' %}">
-              {% csrf_token %}
-              <input type="hidden" name="correspondance_id" value="{{ corresp.pk }}">
-              {% if selected_template_id %}
-                <input type="hidden" name="selected_template_id" value="{{ selected_template_id }}">
-              {% endif %}
-              {% if selected_collection_id %}
-                <input type="hidden" name="selected_collection_id" value="{{ selected_collection_id }}">
-              {% endif %}
-              <button type="submit">Choisir</button>
-            </form>
+            <a href="{% url 'simulate-campagne' %}?correspondance_id={{ corresp.pk }}{% if request.GET.template_id %}&amp;template_id={{ request.GET.template_id|urlencode }}{% endif %}{% if request.GET.collection_id %}&amp;collection_id={{ request.GET.collection_id|urlencode }}{% endif %}">
+              Choisir
+            </a>
           </td>
         </tr>
       {% endfor %}
@@ -45,13 +37,13 @@
 {% endif %}
   <div>
     {% if page.has_previous %}
-      <a href="?page={{ page.previous_page_number }}&amp;q={{ q|urlencode }}{% if request.GET.template_id %}&amp;template_id={{ request.GET.template_id|urlencode }}{% endif %}{% if request.GET.collection_id %}&amp;collection_id={{ request.GET.collection_id|urlencode }}{% endif %}">Précédent</a>
+      <a href="?page={{ page.previous_page_number }}{% if request.GET.template_id %}&amp;template_id={{ request.GET.template_id|urlencode }}{% endif %}{% if request.GET.collection_id %}&amp;collection_id={{ request.GET.collection_id|urlencode }}{% endif %}">Précédent</a>
     {% endif %}
 
     <span>Page {{ page.number }} sur {{ page.paginator.num_pages }} ({{ total }} résultats)</span>
 
     {% if page.has_next %}
-      <a href="?page={{ page.next_page_number }}&amp;q={{ q|urlencode }}{% if request.GET.template_id %}&amp;template_id={{ request.GET.template_id|urlencode }}{% endif %}{% if request.GET.collection_id %}&amp;collection_id={{ request.GET.collection_id|urlencode }}{% endif %}">Suivant</a>
+      <a href="?page={{ page.next_page_number }}{% if request.GET.template_id %}&amp;template_id={{ request.GET.template_id|urlencode }}{% endif %}{% if request.GET.collection_id %}&amp;collection_id={{ request.GET.collection_id|urlencode }}{% endif %}">Suivant</a>
     {% endif %}
   </div>
 
