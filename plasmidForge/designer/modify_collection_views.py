@@ -31,7 +31,7 @@ def error(request, msg, id_collection):
 @login_required
 def upload_modified_collection(request, id_collection) :
     """ Televersement d'une collection existante (dont l'id est id_collection) dans la base pour la modifier """
-    # Vérification de l'existence du template
+    # Vérification de l'existence de la collection
     collection = CollectionPlasmids.objects.filter(id=id_collection).first()
     if not collection:
         return error(request, "L'identifiant de la collection n'est pas valide", id_collection)
