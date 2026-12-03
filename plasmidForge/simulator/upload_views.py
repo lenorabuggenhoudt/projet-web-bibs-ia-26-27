@@ -1,50 +1,41 @@
 import io
-import csv
 import os
-import tempfile
 import zipfile
-import base64
 from .models import *
 from .utils import *
 from pathlib import Path
 from Bio import SeqIO
 from django.shortcuts import render
-from django.http import FileResponse, Http404
-from django.shortcuts import get_object_or_404
-from django.db.models import Q, Count, Min
 from django.core.files.storage import default_storage
 from django.db import transaction
-from django.http import FileResponse, Http404, HttpResponseNotAllowed
-from django.shortcuts import render, redirect, get_object_or_404
+from django.http import HttpResponseNotAllowed
+from django.shortcuts import render
 from django.core.files.base import ContentFile
-from .recherche import RecherchePlasmidForm
 from django.core.paginator import Paginator
-
-from .views import *
-
-
-
+from .utils import _plasmids_in_zip, extract_dict_mapping_file
 
 def televersement(request) :
+    """ Page d'accueil du televersement """
     return render(request, "simulator/upload.html", {})
 
-
 def televersement_collection(request) :
+    """ Formulaire de televersement d'une collection """
     return render(request, "simulator/upload_collection.html", {})
 
 def televersement_template(request) :
+    """ Formulaire de televersement d'un template """
     return render(request, "simulator/upload_template.html", {})
 
 def televersement_correspondance(request) :
+    """ Formulaire de televersement d'une correspondance """
     return render(request, "simulator/upload_correspondance.html", {})
 
 
 UPLOAD_COLLECTION_PAGE = "simulator/upload_collection.html"
 
-
 def upload_collection(request) :
-
-    #ptit raccourcis pour les erreurs
+    """ Televerse une collection à partir des informations données dans le form """
+    # raccourcis pour les erreurs
     def error(msg):
         return render(request, UPLOAD_COLLECTION_PAGE, {"error": msg})
 
@@ -68,7 +59,7 @@ def upload_collection(request) :
     
         is_public = request.POST.get("is_public") == "on"
 
-        # Vérif du zip : utile dans les deux cas -> AVANT le test de connexion
+        # Vérification du zip
         try:
             plasmid_ids = _plasmids_in_zip(file_collection)
         except zipfile.BadZipFile:
@@ -82,59 +73,48 @@ def upload_collection(request) :
                 for n in f.namelist()
                 if is_genbank_member(n)
             }
-
-        # Connecté : on enregistre tout
         user = request.user
-
-        # verification unicité
+        # verification unicité du nom de la colelction à téléverser
         if is_public :
             if (CollectionPlasmids.objects.filter(name=name).exists()):
                             return error(f"Le nom « {name} » existe déjà comme collection publique.")
         else :
             if (CollectionPlasmids.objects.filter(name=name, owner=user).exists()):
                 return error(f"Le nom « {name} » existe déjà dans vos collections.")
-        
-        saved_files = []  # fichiers écrits sur le disque, à supprimer si ça plante
+    
 
-        # On enregistre tout !
+        # On créer l'instance
         try:
             with transaction.atomic(): # permet l'annulation si erreur
-
                 # path_zip est un FilePathField (juste un chemin) : on écrit le zip nous-mêmes
                 zip_name = default_storage.save(f"plasmids/collections/{name}.zip", file_collection)
-                saved_files.append(zip_name)
                 collection = CollectionPlasmids.objects.create(
                     name=name,
                     is_public=is_public,
                     owner=user,
                     path_zip=default_storage.path(zip_name)
-                    #list_id_plasmids_in=plasmid_ids,
                 )
 
-                # On add the palsmids of the collection in the DB. 
-                # If the collection is public and some plasmids were private we change their visibility to public
+                # On ajoute tous les plasmides de la collection dans la base
+                # si la collection à créer est publique et que certains plasmids étaient privé, on les mets à publics
                 
                 for id_p, file_content in plasmids.items():
-
-                    # Check whether the plasmid already exists
+                    # On vérifie si le plasmids existe
                     plasmid = Plasmid.objects.filter(id_plasmid=id_p).first()
-
                     if plasmid:
-                        # If the collection is public, make the existing plasmid public
+                        # Si la collection ets publique on rend le palsmid public
                         if is_public and not plasmid.is_public:
                             plasmid.is_public = True
                             plasmid.save(update_fields=["is_public"])
 
-                    else:
+                    else: # on créer l'instance du plasmid
                         record = SeqIO.read(io.StringIO(file_content.decode("utf-8")), "genbank")
-
                         plasmid = Plasmid(
                             id_plasmid=id_p,
                             is_public=is_public,
                             sequence=str(record.seq),
                             length=len(record.seq),
                         )
-
                         plasmid.file_gb.save(
                             f"{id_p}.gb",
                             ContentFile(file_content),
@@ -153,15 +133,12 @@ def upload_collection(request) :
 
         return render(request, "simulator/upload_collection.html", {"televersement" : name})
 
-
-
-
 UPLOAD_TEMPLATE_PAGE = "simulator/upload_template.html"
 
 
 def upload_template(request) :
-
-    #ptit raccourcis pour les erreurs
+    """ Televerse un template à partir des informations données dans le form """
+    #raccourcis pour les erreurs
     def error(msg):
         return render(request, UPLOAD_TEMPLATE_PAGE, {"error": msg})
 
@@ -191,29 +168,23 @@ def upload_template(request) :
             return error("Le template doit être au format .csv ou .xlsx.")
         
         is_public = request.POST.get("is_public") == "on"
-
-        # Connecté : on enregistre tout
         user = request.user
-
-        # verification unicité
+        # verification unicité du nom du template
         if is_public :
             if (Template.objects.filter(name=name).exists()):
                 return error(f"Le nom « {name} » existe déjà comme template public.")
         else :
             if (Template.objects.filter(name=name, owner=user).exists()):
                 return error(f"Le nom « {name} » existe déjà dans vos templates.")
-        
 
-        # On enregistre tout !
         try:
             with transaction.atomic(): # permet l'annulation si erreur
-
+                # on créer l'instance du template
                 template = Template.objects.create(
                     name=name,
                     is_public=is_public,
                     owner=user,
                     file_csv=file_template
-                    #list_id_plasmids_in=plasmid_ids,
                 )
 
         except Exception as e:
@@ -221,15 +192,11 @@ def upload_template(request) :
 
         return render(request, "simulator/upload_template.html", {"televersement" : name})
 
-
-
-
-
 UPLOAD_CORRESPONDANCE_PAGE = "simulator/upload_correspondance.html"
 
 def upload_correspondance(request) :
-
-    #ptit raccourcis pour les erreurs
+    """ Televerse une correspondance à partir des informations données dans le form """
+    # raccourcis pour les erreurs
     def error(msg):
         return render(request, UPLOAD_CORRESPONDANCE_PAGE, {"error": msg})
 
@@ -259,29 +226,26 @@ def upload_correspondance(request) :
             return error("Le fichier de correspondance doit être au format .csv ou .xlsx.")
         
         is_public = request.POST.get("is_public") == "on"
-
-        # Connecté : on enregistre tout
         user = request.user
 
-        # verification unicité
+        # verification unicité du nom de la correspondance
         if is_public :
             if (Correspondance.objects.filter(name=name).exists()):
                 return error(f"Le nom « {name} » existe déjà comme une correspondance public.")
         else :
             if (Correspondance.objects.filter(name=name, owner=user).exists()):
                 return error(f"Le nom « {name} » existe déjà dans vos correspondances.")
-        
 
-        # On enregistre tout !
         try:
             with transaction.atomic(): # permet l'annulation si erreur
-
+                # On vérifie que chacun des palsmids décrit existe
                 mapping = extract_dict_mapping_file(file_correspondance)
                 for p in list(mapping.keys()) :
                     try:
                         plasmid = Plasmid.objects.get(id_plasmid=p)
                     except Plasmid.DoesNotExist:
                         raise ValueError(f"Plasmid {p} introuvable en base")
+                # on créer l'instance de la correspondance
                 correspondance = Correspondance(
                     owner=user,
                     is_public=is_public,
@@ -305,4 +269,4 @@ def upload_correspondance(request) :
             return error(f"Erreur pendant le televersement : {e}")
 
         return render(request, "simulator/upload_correspondance.html", {"televersement" : name})
-
+    
