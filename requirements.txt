@@ -1,4 +1,4 @@
-django~=5.2.18
-cmake
-insillyclo
-Bio
+bio==1.8.5
+Django==5.2.19
+insillyclo==1.1.0
+openpyxl==3.1.5
