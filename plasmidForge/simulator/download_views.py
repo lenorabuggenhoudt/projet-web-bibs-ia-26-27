@@ -1,23 +1,15 @@
-import io
-import csv
 import os
 import tempfile
 import zipfile
-import base64
 from .models import *
 from .utils import *
 from pathlib import Path
-from Bio import SeqIO
 from django.shortcuts import render
 from django.http import FileResponse, Http404
 from django.shortcuts import get_object_or_404
-from django.db.models import Q, Count, Min
-from django.core.files.storage import default_storage
-from django.db import transaction
+from django.db.models import Q
 from django.http import FileResponse, Http404, HttpResponseNotAllowed
-from django.shortcuts import render, redirect, get_object_or_404
-from django.core.files.base import ContentFile
-from .recherche import RecherchePlasmidForm
+from django.shortcuts import render, get_object_or_404
 from django.core.paginator import Paginator
 
 from .views import *
@@ -46,7 +38,8 @@ def download_template(request, template_id) :
     )
 
 def download_primer(request, primer_id) :
-    
+    """ Fonction qui download le primer (le fichier lié) avec l'id 'primer_id' """
+    # Vérification que le primer existe et récupération
     primer = get_object_or_404(
         Primers,
         id=primer_id
@@ -65,7 +58,8 @@ def download_primer(request, primer_id) :
     )
 
 def download_concentration(request, concentration_id) :
-    
+    """ Fonction qui download la concentration (le fichier lié) avec l'id 'concentration' """
+    # Récupération et vérification qu'existe
     concentration = get_object_or_404(
         Concentrations,
         id=concentration_id
@@ -83,9 +77,9 @@ def download_concentration(request, concentration_id) :
         filename=Path(concentration.file_csv.name).name
     )
 
-
-
 def download_plasmid(request, plasmid_id) :
+    """ Fonction qui download le plasmid (le fichier .gb lié) avec l'id 'plasmid_id' """
+    # Récupération si existe
     plasmid = get_object_or_404(
         Plasmid,
         id=plasmid_id
@@ -97,7 +91,6 @@ def download_plasmid(request, plasmid_id) :
         if ( plasmid.collectionplasmids__owner != request.user and plasmid.collectionplasmids__owner not in get_user_same_team(request.user) ) :
             raise Http404("Plasmid not found")
 
-
     if not plasmid.file_gb:
             raise Http404("Plasmid file not found")
     
@@ -108,6 +101,7 @@ def download_plasmid(request, plasmid_id) :
     )
 
 def download_selection_plasmids(request):
+    """ Fonction qui download uen sélection de plasmids """
     if request.method != "POST":
         return HttpResponseNotAllowed(["POST"])
 
@@ -144,9 +138,8 @@ def download_selection_plasmids(request):
         filename="selection_plasmids.zip"
     )
 
-
-
 def download_collection(request, collection_id) :
+    """ Fonction qui download la collection (le fichier .zip lié) avec l'id 'collection_id' """
     collection = get_object_or_404(
         CollectionPlasmids,
         id=collection_id
@@ -167,6 +160,7 @@ def download_collection(request, collection_id) :
     )
 
 def download_correspondance(request, correspondance_id) :
+    """ Fonction qui download la correspondance (le fichier lié) avec l'id 'correspondance_id' """
     correspondance = get_object_or_404(
         Correspondance,
         id=correspondance_id
@@ -188,9 +182,9 @@ def download_correspondance(request, correspondance_id) :
     )
 
 def download_campagne(request, campagne_id):
-
+    """ Fonction qui download la campagne (et ses élements) (le dossier lié) avec l'id 'campagne_id' """
     campagne = get_object_or_404(Campagne, id=campagne_id)
-
+    # Vérification des droits de visibilité
     if not check_visibility(campagne, request.user):
         raise Http404("Campagne not found")
 
@@ -203,7 +197,7 @@ def download_campagne(request, campagne_id):
     )
 
 def download_all_campagnes(request):
-
+    """ Fonction qui download toutes les campagnes auxquelles l'utilisateur a accès (dans un .zip global) """
     if request.user.is_authenticated:
         campagnes = Campagne.objects.filter(
             Q(is_public=True) | Q(owner=request.user) | Q(owner__in=get_user_same_team(request.user))
@@ -217,22 +211,16 @@ def download_all_campagnes(request):
     )
 
     with zipfile.ZipFile(temp_file, "w", zipfile.ZIP_DEFLATED) as zip_file:
-
         for campagne in campagnes:
-
-            # Générer le ZIP individuel
+            # Zip de la campagne
             campagne_zip = create_campagne_zip(campagne)
-
-            # Ajouter ce ZIP dans le ZIP global
+            # ajout dans zip global
             zip_file.writestr(
                 f"{campagne.name}_{campagne.id}.zip",
                 campagne_zip.read()
             )
-
             campagne_zip.close()
-
     temp_file.seek(0)
-
     return FileResponse(
         temp_file,
         as_attachment=True,
@@ -241,7 +229,8 @@ def download_all_campagnes(request):
     )
 
 def download_all_collections(request):
-    # public collections + private collections owned by the user
+    """ Fonction qui download toutes les collections auxquelles l'utilisateur a accès (dans un .zip global) """
+    # vérification des droits d'accès
     if request.user.is_authenticated:
         collections = CollectionPlasmids.objects.filter(
             Q(is_public=True) | Q(owner=request.user) | Q(owner__in=get_user_same_team(request.user))
@@ -252,7 +241,6 @@ def download_all_collections(request):
     #temporary ZIP archive
     temp_zip = tempfile.SpooledTemporaryFile()
     count = 0
-
     with zipfile.ZipFile(temp_zip, "w", zipfile.ZIP_DEFLATED) as zf:
         for c in collections:
             file_path = c.path_zip
@@ -263,13 +251,11 @@ def download_all_collections(request):
                     arcname=f"{c.name}.zip"
                 )
                 count += 1
-
     if count == 0:
         temp_zip.close()
-        raise Http404("No downloadable collections found")
+        raise Http404("Aucune collection trouvées")
 
     temp_zip.seek(0)
-
     return FileResponse(
         temp_zip,
         as_attachment=True,
@@ -277,6 +263,7 @@ def download_all_collections(request):
     )
 
 def download_all_plasmids(request):
+    """ Fonction qui download tous les plasmids auquels l'utilisateur a accès (dans un .zip global) """
     # permissions
     if request.user.is_authenticated:
         plasmids = Plasmid.objects.filter(
@@ -288,6 +275,7 @@ def download_all_plasmids(request):
     temp_zip = tempfile.SpooledTemporaryFile()
     count = 0
 
+    # Ajout dans le .zip global
     with zipfile.ZipFile(temp_zip, "w", zipfile.ZIP_DEFLATED) as zf:
         for plasmid in plasmids:
             if plasmid.file_gb:
@@ -299,7 +287,7 @@ def download_all_plasmids(request):
 
     if count == 0:
         temp_zip.close()
-        raise Http404("No downloadable plasmids found")
+        raise Http404("Pas de plasmids trouvés")
 
     temp_zip.seek(0)
 
@@ -311,6 +299,8 @@ def download_all_plasmids(request):
 
 
 def download_all_templates(request):
+    """ Fonction qui download tous les templates auquels l'utilisateur a accès (dans un .zip global) """
+    # Vérifie permissions
     if request.user.is_authenticated:
         templates = Template.objects.filter(
             Q(is_public=True) | Q(owner=request.user) | Q(owner__in=get_user_same_team(request.user))
@@ -320,7 +310,7 @@ def download_all_templates(request):
 
     temp_zip = tempfile.SpooledTemporaryFile(max_size=10 * 1024 * 1024, mode="w+b")
     count = 0
-
+    # Ajout dans le .zip global
     with zipfile.ZipFile(temp_zip, "w", zipfile.ZIP_DEFLATED) as zf:
         for template in templates:
             if template.file_csv:
@@ -331,8 +321,7 @@ def download_all_templates(request):
 
     if count == 0:
         temp_zip.close()
-        raise Http404("No downloadable templates found")
-
+        raise Http404("Pas de templates trouvés")
     temp_zip.seek(0)
 
     return FileResponse(
@@ -343,6 +332,8 @@ def download_all_templates(request):
 
 
 def download_all_correspondances(request):
+    """ Fonction qui download toutes les correspondances auquelles l'utilisateur a accès (dans un .zip global) """
+    # Vérification permissions
     if request.user.is_authenticated:
         correspondances = Correspondance.objects.filter(
             Q(is_public=True) | Q(owner=request.user) | Q(owner__in=get_user_same_team(request.user))
@@ -352,7 +343,7 @@ def download_all_correspondances(request):
 
     temp_zip = tempfile.SpooledTemporaryFile(max_size=10 * 1024 * 1024, mode="w+b")
     count = 0
-
+    # Ajout dans le zip global
     with zipfile.ZipFile(temp_zip, "w", zipfile.ZIP_DEFLATED) as zf:
         for correspondance in correspondances:
             if correspondance.file_csv:
@@ -374,9 +365,8 @@ def download_all_correspondances(request):
     )
 
 
-
-
 def extraction(request) :
+    """ Fonction qui dirige vers un html avec tous les éléments de la base accessibles par l'utilisateurs"""
     context = {}
     # collections
     collections = CollectionPlasmids.objects.all()
