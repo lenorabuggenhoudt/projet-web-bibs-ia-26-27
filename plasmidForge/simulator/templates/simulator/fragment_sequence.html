@@ -1,0 +1,25 @@
+{% comment %}
+Morceau de page charge au clic sur une ligne de la liste des plasmides.
+Pas de extends : il est insere tel quel dans le tableau, il ne s_affiche jamais seul.
+{% endcomment %}
+
+<div class="sequence">
+  {% for ligne in plasmid.sequence_formatee %}
+    <div class="sequence-ligne">
+    <span class="sequence-position">
+        {{ ligne.position }}
+    </span>
+        {% for bloc in ligne.blocs %}
+            <span class="sequence-bloc">
+                {% for base in bloc %}
+                    <span class="b{{ base }}">
+                        {{ base }}
+                    </span>
+                {% endfor %}
+            </span>
+        {% endfor %}
+    </div>
+    {% endfor %}
+</div>
+
+<p class="perso-meta">{{ plasmid.length }} pb </p>
