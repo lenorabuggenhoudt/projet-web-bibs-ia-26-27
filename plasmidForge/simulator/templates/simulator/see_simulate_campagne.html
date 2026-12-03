@@ -6,7 +6,6 @@
   <h1 class="perso-title">Simuler une campagne</h1>
 
   {% if error %}
-
   <ul class="perso-errors">
     <li>{{ error }}</li>
   </ul>
@@ -15,24 +14,70 @@
   <form class="perso-form" method="post" action="{% url 'simulate-campagne' %}" enctype="multipart/form-data">
     {% csrf_token %}
 
+
+    <!-- TEMPLATE -->
+    <div class="perso-field">
+      <label for="template_file">Template rempli</label>
+      {% if selected_template %}
+        <input type="hidden" name="selected_template_id" value="{{ selected_template.pk }}">
+        <p>
+          Template choisi : <strong>{{ selected_template.name }}</strong>
+          —
+          <a href="{% url 'simulate-campagne' %}?clear_template=1&amp;collection_id={{ selected_collection.pk|default:'' }}&amp;correspondance_id={{ selected_correspondance.pk|default:'' }}">
+            Retirer
+          </a>
+        </p>
+      {% else %}
+        <input type="file" id="template_file" name="template_file">
+        <a href="{% url 'select-template-simulation' %}?collection_id={{ selected_collection.pk|default:'' }}&amp;correspondance_id={{ selected_correspondance.pk|default:'' }}">
+          Choisir un template existant
+        </a>
+      {% endif %}
+    </div>
+
+    <!-- COLLECTION -->
+    <div class="perso-field">
+      <label for="archive_sequence">Archive des séquences</label>
+      {% if selected_collection %}
+        <input type="hidden" name="selected_collection_id" value="{{ selected_collection.pk }}">
+        <p>
+          Collection choisie : <strong>{{ selected_collection.name }}</strong>
+          —
+          <a href="{% url 'simulate-campagne' %}?template_id={{ selected_template.pk|default:'' }}&amp;clear_collection=1&amp;correspondance_id={{ selected_correspondance.pk|default:'' }}">
+            Retirer
+          </a>
+        </p>
+      {% else %}
+        <input type="file" id="archive_sequence" name="archive_sequence">
+        <a href="{% url 'select-collection-simulation' %}?template_id={{ selected_template.pk|default:'' }}&amp;correspondance_id={{ selected_correspondance.pk|default:'' }}">
+          Choisir une collection existante
+        </a>
+      {% endif %}
+    </div>
+
+    <!-- CORRESPONDANCE -->
+    <div class="perso-field">
+      <label for="file_corresp">Table de correspondance</label>
+      {% if selected_correspondance %}
+        <input type="hidden" name="selected_correspondance_id" value="{{ selected_correspondance.pk }}">
+        <p>
+          Table de correspondance choisie : <strong>{{ selected_correspondance.name }}</strong>
+          —
+          <a href="{% url 'simulate-campagne' %}?template_id={{ selected_template.pk|default:'' }}&amp;collection_id={{ selected_collection.pk|default:'' }}&amp;clear_correspondance=1">
+            Retirer
+          </a>
+        </p>
+      {% else %}
+        <input type="file" id="file_corresp" name="file_corresp">
+        <a href="{% url 'select-correspondance-simulation' %}?template_id={{ selected_template.pk|default:'' }}&amp;collection_id={{ selected_collection.pk|default:'' }}">
+          Choisir une table de correspondance existante
+        </a>
+      {% endif %}
+    </div>
+
     <div class="perso-field">
       <label for="name_campaign">Nom de la campagne</label>
       <input type="text" id="name_campaign" name="name_campaign" required>
-    </div>
-
-    <div class="perso-field">
-      <label for="template_file">Template rempli</label>
-      <input type="file" id="template_file" name="template_file" required>
-    </div>
-
-    <div class="perso-field">
-      <label for="archive_sequence">Archive des séquences</label>
-      <input type="file" id="archive_sequence" name="archive_sequence" required>
-    </div>
-
-    <div class="perso-field">
-      <label for="file_corresp">Table de correspondance</label>
-      <input type="file" id="file_corresp" name="file_corresp" required>
     </div>
 
     <h2>Paramètres optionnels</h2>
@@ -58,7 +103,6 @@
     </div>
 
     {% if user.is_authenticated %}
-
     <div class="perso-field">
       <label for="is_public" style="display:inline; text-transform:none; letter-spacing:0; font-size:14px; color:var(--perso-text);">
         <input type="checkbox" id="is_public" name="is_public" style="margin-right:8px;">

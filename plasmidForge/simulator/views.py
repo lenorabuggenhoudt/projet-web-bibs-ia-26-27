@@ -296,18 +296,44 @@ def see_correspondances(request) :
 SIMULATE_PAGE = "simulator/see_simulate_campagne.html"
 
 
-def see_simulate_campagne(request) :
+def see_simulate_campagne(request):
+    # Récupère l'ID depuis l'URL (GET au retour de la page de sélection) 
+    # ou depuis l'input hidden (POST à la soumission)
+    
+    template_id = request.GET.get("template_id") or request.POST.get("selected_template_id")
+    if request.GET.get("clear_template"):
+        template_id = None
+    selected_template = Template.objects.filter(pk=template_id).first() if template_id else None
 
-    #ptit raccourcis pour les erreurs
+    collection_id = request.GET.get("collection_id") or request.POST.get("selected_collection_id")
+    if request.GET.get("clear_collection"):
+        collection_id = None
+    selected_collection = CollectionPlasmids.objects.filter(pk=collection_id).first() if collection_id else None
+
+    correspondance_id = request.GET.get("correspondance_id") or request.POST.get("selected_correspondance_id")
+    if request.GET.get("clear_correspondance"):
+        correspondance_id = None
+    selected_correspondance = Correspondance.objects.filter(pk=correspondance_id).first() if correspondance_id else None
+
+    # ptit raccourcis pour les erreurs
     def error(msg):
-        return render(request, SIMULATE_PAGE, {"error": msg})
+        return render(request, SIMULATE_PAGE, {
+            "error": msg,
+            "selected_template": selected_template,
+            "selected_collection": selected_collection,
+            "selected_correspondance": selected_correspondance,
+        })
 
     if request.method == "GET":
-        return render(request, SIMULATE_PAGE, {})
+        return render(request, SIMULATE_PAGE, {
+            "selected_template": selected_template,
+            "selected_collection": selected_collection,
+            "selected_correspondance": selected_correspondance,
+        })
     if request.method != "POST":
         return HttpResponseNotAllowed(["GET", "POST"])
 
-    if request.method == "POST": # bon il est tjrs vrai mais flemme  
+    if request.method == "POST":  # bon il est tjrs vrai mais flemme
 
         # On récupère les infos (lecture formulaire )
         name = (request.POST.get("name_campaign") or "").strip()
@@ -316,14 +342,24 @@ def see_simulate_campagne(request) :
         archive_seq = request.FILES.get("archive_sequence")
         file_corresp = request.FILES.get("file_corresp")
 
-        # vérification 
-        if not name: 
-            return error("Le nom de la campagne est obligatoire.") # comme ca on a bien notre pk
+        # vérification
+        if not name:
+            return error("Le nom de la campagne est obligatoire.")  # comme ca on a bien notre pk
         if len(name) > 20:
-            return error("Le nom de la campagne doit faire 20 caractères maximum.") # pour que ce soit corda avec la bd
-        if not (template_file and archive_seq and file_corresp):
-            return error("Le template, l'archive de séquences et le fichier de correspondance sont obligatoires.") #fichier minimaux pr insillyco
-    
+            return error("Le nom de la campagne doit faire 20 caractères maximum.")  # pour que ce soit corda avec la bd
+        if not (template_file or selected_template):
+            return error("Le template est obligatoire.")
+        if not (archive_seq or selected_collection):
+            return error("L'archive de séquences est obligatoire.")
+        if not (file_corresp or selected_correspondance):
+            return error("Le fichier de correspondance est obligatoire.")
+        if template_file and selected_template:
+            return error("Choisissez soit un fichier de template, soit un template existant, mais pas les deux.")
+        if archive_seq and selected_collection:
+            return error("Choisissez soit une archive .zip, soit une collection existante, mais pas les deux.")
+        if file_corresp and selected_correspondance:
+            return error("Choisissez soit un fichier de correspondance, soit une correspondance existante, mais pas les deux.")
+
         primer_pair = (request.POST.get("amorces_PCR") or "").strip()
         enzymes = (request.POST.get("enzymes") or "").strip()
         is_public = request.POST.get("is_public") == "on"
@@ -342,7 +378,12 @@ def see_simulate_campagne(request) :
 
         # Vérif du zip : utile dans les deux cas -> AVANT le test de connexion
         try:
-            plasmid_ids = _plasmids_in_zip(archive_seq)
+            # verif si on a un fichier uploadé, sinon on prend celui de la collection selectionnée
+            if archive_seq:
+                plasmid_ids = _plasmids_in_zip(archive_seq)
+            else:
+                with open(selected_collection.path_zip, "rb") as arch:
+                    plasmid_ids = _plasmids_in_zip(arch)
         except zipfile.BadZipFile:
             return error("L'archive de séquences n'est pas un fichier .zip valide.")
         if not plasmid_ids:
@@ -350,14 +391,29 @@ def see_simulate_campagne(request) :
 
         # Si Pas connecté : on simule, on renvoie le zip, et on n'enregistre RIEN
         if not request.user.is_authenticated:
+            tpl_source = None
+            corresp_source = None
+            archive_source = None
             try:
+                tpl_source = template_file or selected_template.file_csv.open("rb")
+                corresp_source = file_corresp or selected_correspondance.file_csv.open("rb")
+                archive_source = archive_seq or open(selected_collection.path_zip, "rb")
+
                 filename, content = run_simulation_anonyme(
-                    name, template_file, file_corresp, archive_seq,
+                    name, tpl_source, corresp_source, archive_source,
                     primer_pair=primer_pair, enzymes=enzymes, default_concentration=concentration,
                     primers_upload=primers_upload
                 )
             except Exception as e:
                 return error(f"Erreur pendant la simulation : {e}")
+            finally:
+                if tpl_source is not template_file and tpl_source is not None:
+                    tpl_source.close()
+                if corresp_source is not file_corresp and corresp_source is not None:
+                    corresp_source.close()
+                if archive_source is not archive_seq and archive_source is not None:
+                    archive_source.close()
+
             return render(request, "simulator/see_results.html", {
                 "anonyme": True,
                 "campagne": {
@@ -367,15 +423,14 @@ def see_simulate_campagne(request) :
                     "default_concentration": concentration,
                 },
                 "fichiers_anonyme": {
-                    "template": template_file.name,
-                    "archive": archive_seq.name,
-                    "correspondance": file_corresp.name,
+                    "template": template_file.name if template_file else selected_template.name,
+                    "archive": archive_seq.name if archive_seq else selected_collection.name,
+                    "correspondance": file_corresp.name if file_corresp else selected_correspondance.name,
                     "nb_plasmides": len(plasmid_ids),
                 },
                 "download_name": filename,
-                "download_url": "data:application/zip;base64," + base64.b64encode(content).decode(), # le zip est mis dans le lien (donc dans la page)
+                "download_url": "data:application/zip;base64," + base64.b64encode(content).decode(),  # le zip est mis dans le lien (donc dans la page)
             })
-
 
         # Connecté : on enregistre tout
         user = request.user
@@ -386,21 +441,29 @@ def see_simulate_campagne(request) :
                 or Correspondance.objects.filter(name=name).exists()
                 or CollectionPlasmids.objects.filter(name=name).exists()):
             return error(f"Le nom « {name} » existe déjà.")
-        
+
         saved_files = []  # fichiers écrits sur le disque, à supprimer si ça plante
 
         # On enregistre tout !
         try:
-            with transaction.atomic(): # permet l'annulation si erreur
-                template = Template.objects.create(
-                    name=name, owner=user, is_public=is_public, file_csv=template_file,
-                )
-                saved_files.append(template.file_csv.name)
-
-                correspondance = Correspondance.objects.create(
-                    name=name, owner=user, is_public=is_public, file_csv=file_corresp,
-                )
-                saved_files.append(correspondance.file_csv.name)
+            with transaction.atomic():  # permet l'annulation si erreur
+                # verifie si le fichier de template est fourni, sinon on prend celui selectionné
+                if template_file:
+                    template = Template.objects.create(
+                        name=name, owner=user, is_public=is_public, file_csv=template_file,
+                    )
+                    saved_files.append(template.file_csv.name)
+                else:
+                    template = selected_template
+                    
+                # verifie si le fichier de correspondance est fourni, sinon on prend celui selectionné
+                if file_corresp:
+                    correspondance = Correspondance.objects.create(
+                        name=name, owner=user, is_public=is_public, file_csv=file_corresp,
+                    )
+                    saved_files.append(correspondance.file_csv.name)
+                else:
+                    correspondance = selected_correspondance
 
                 primer = None
                 if primers_upload:
@@ -408,21 +471,21 @@ def see_simulate_campagne(request) :
                         name=name, owner=user, is_public=is_public, file_csv=primers_upload
                     )
                     saved_files.append(primer.file_csv.name)
+                if archive_seq:
+                    zip_name = default_storage.save(f"plasmids/collections/{name}.zip", archive_seq)
+                    saved_files.append(zip_name)
+                    collection = CollectionPlasmids.objects.create(
+                        name=name,
+                        is_public=is_public,
+                        owner=user,
+                        path_zip=default_storage.path(zip_name),
+                    )
+                    for p in plasmid_ids:
+                        plasmid = Plasmid.objects.get(id_plasmid=p)
+                        collection.plasmids_in.add(plasmid)
+                else:
+                    collection = selected_collection
 
-                # path_zip est un FilePathField (juste un chemin) : on écrit le zip nous-mêmes
-                zip_name = default_storage.save(f"plasmids/collections/{name}.zip", archive_seq)
-                saved_files.append(zip_name)
-                collection = CollectionPlasmids.objects.create(
-                    name=name,
-                    is_public=is_public,
-                    owner=user,
-                    path_zip=default_storage.path(zip_name)
-                    #list_id_plasmids_in=plasmid_ids,
-                )
-                for p in plasmid_ids :
-                    plasmid = Plasmid.objects.get(id_plasmid=p)
-                    collection.plasmids_in.add(plasmid)
-                    
                 campagne = Campagne.objects.create(
                     name=name,
                     template=template,
@@ -433,7 +496,7 @@ def see_simulate_campagne(request) :
                     primer_pair=primer_pair,
                     enzymes=enzymes,
                     default_concentration=concentration,
-                    primer = primer
+                    primer=primer,
                 )
 
                 resultats = run_simulation(campagne)
@@ -444,7 +507,74 @@ def see_simulate_campagne(request) :
             return error(f"Erreur pendant la simulation : {e}")
 
         return redirect("results", name_campaign=campagne.name)
+    
+def select_template_simulation(request):
+    visibles = Q(is_public=True)
+    if request.user.is_authenticated:
+        visibles |= Q(owner=request.user)
+        visibles |= Q(owner__in=get_user_same_team(request.user))
 
+    templates = Template.objects.filter(visibles)
+
+    q = (request.GET.get("q") or "").strip()
+    if q:
+        templates = templates.filter(name__icontains=q)
+
+    templates = templates.select_related("owner").order_by("name")
+    pages = Paginator(templates, ELEMENTS_PAR_PAGE)
+    page = pages.get_page(request.GET.get("page"))
+
+    return render(request, "simulator/select_template_simulation.html", {
+        "page": page,
+        "total": pages.count,
+        "q": q,
+    })
+    
+
+def select_collection_simulation(request):
+    visibles = Q(is_public=True)
+    if request.user.is_authenticated:
+        visibles |= Q(owner=request.user)
+        visibles |= Q(owner__in=get_user_same_team(request.user))
+
+    collections = CollectionPlasmids.objects.filter(visibles)
+
+    q = (request.GET.get("q") or "").strip()
+    if q:
+        collections = collections.filter(name__icontains=q)
+
+    collections = collections.select_related("owner").order_by("name")
+    pages = Paginator(collections, ELEMENTS_PAR_PAGE)
+    page = pages.get_page(request.GET.get("page"))
+
+    return render(request, "simulator/select_collection_simulation.html", {
+        "page": page,
+        "total": pages.count,
+        "q": q,
+    })
+    
+
+def select_correspondance_simulation(request):
+    visibles = Q(is_public=True)
+    if request.user.is_authenticated:
+        visibles |= Q(owner=request.user)
+        visibles |= Q(owner__in=get_user_same_team(request.user))
+
+    correspondances = Correspondance.objects.filter(visibles)
+
+    q = (request.GET.get("q") or "").strip()
+    if q:
+        correspondances = correspondances.filter(name__icontains=q)
+
+    correspondances = correspondances.select_related("owner").order_by("name")
+    pages = Paginator(correspondances, ELEMENTS_PAR_PAGE)
+    page = pages.get_page(request.GET.get("page"))
+
+    return render(request, "simulator/select_correspondance_simulation.html", {
+        "page": page,
+        "total": pages.count,
+        "q": q,
+    })
 
 
 def see_results(request, name_campaign):

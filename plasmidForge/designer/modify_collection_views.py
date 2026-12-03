@@ -1,26 +1,19 @@
-import os
+import io
 from pathlib import Path
-from django.http import FileResponse, Http404
-from django.shortcuts import get_object_or_404
 from Bio import SeqIO
-from django.db.models import Q, Count, Min
 from django.core.files.storage import default_storage
 from django.db import transaction
-from django.http import FileResponse, Http404, HttpResponseNotAllowed
-from django.shortcuts import render, redirect, get_object_or_404
-import io
-import csv
+from django.http import HttpResponseNotAllowed
+from django.shortcuts import render
 from django.core.files.base import ContentFile
-from django.core.files import File
 from django.contrib.auth.decorators import login_required
-from .models import *
 from simulator.models import *
 from simulator.utils import *
 from simulator.views import *
 from django.core.paginator import Paginator
 
 
-# Petite fonction pour déziper les zip de plasmides
+# Fonction pour déziper les zip de plasmides
 def _plasmids_in_zip(uploaded_zip):
     """Liste des id de plasmides (nom des .gb sans extension) contenus dans le zip uploadé."""
     with zipfile.ZipFile(uploaded_zip) as z:
@@ -32,17 +25,18 @@ def _plasmids_in_zip(uploaded_zip):
 UPLOAD_COLLECTION_PAGE = "designer/upload_modified_collection.html"
 
 def error(request, msg, id_collection):
+    """ Function renvoyant un message à une page html """
     return render(request, UPLOAD_COLLECTION_PAGE, {"error": msg, "id_collection" : id_collection})
 
 @login_required
 def upload_modified_collection(request, id_collection) :
-
-    # Vérification de l'existence du template
+    """ Televersement d'une collection existante (dont l'id est id_collection) dans la base pour la modifier """
+    # Vérification de l'existence de la collection
     collection = CollectionPlasmids.objects.filter(id=id_collection).first()
-
     if not collection:
         return error(request, "L'identifiant de la collection n'est pas valide", id_collection)
 
+    # Vérification des droits de modification
     if not (collection.owner == request.user) :
         return error(request, "Vous n'avez pas accès à cette collection.", id_collection)
 
@@ -66,7 +60,7 @@ def upload_modified_collection(request, id_collection) :
     
         is_public = request.POST.get("is_public") == "on"
 
-        # Vérif du zip : utile dans les deux cas -> AVANT le test de connexion
+        # Vérification du zip
         try:
             plasmid_ids = _plasmids_in_zip(file_collection)
         except zipfile.BadZipFile:
@@ -93,10 +87,9 @@ def upload_modified_collection(request, id_collection) :
         
         saved_files = []  # fichiers écrits sur le disque, à supprimer si ça plante
 
-        # On enregistre tout !
+        # Modification de la collection, ajout des plasmids si nécessaire
         try:
             with transaction.atomic(): # permet l'annulation si erreur
-
                 # path_zip est un FilePathField (juste un chemin) : on écrit le zip nous-mêmes
                 zip_name = default_storage.save(f"plasmids/collections/{name}.zip", file_collection)
                 saved_files.append(zip_name)
@@ -105,21 +98,20 @@ def upload_modified_collection(request, id_collection) :
                 collection.path_zip=default_storage.path(zip_name)
                 collection.save()
 
-                # On add the palsmids of the collection in the DB. 
-                # If the collection is public and some plasmids were private we change their visibility to public
+                # On ajoute les palsmids de la collection dans la DB. 
+                # Si la collection est publique et que certains plasmids sont en privé on change leur visibilité à public
                 
                 for id_p, file_content in plasmids.items():
-
-                    # Check whether the plasmid already exists
+                    # On vérifie si le plasmid existe pas déjà dans la base
                     plasmid = Plasmid.objects.filter(id_plasmid=id_p).first()
-
-                    if plasmid:
-                        # If the collection is public, make the existing plasmid public
+                    # si le plasmid existe :
+                    if plasmid: 
+                        # si la collection est publique, on le rend public
                         if is_public and not plasmid.is_public:
                             plasmid.is_public = True
                             plasmid.save(update_fields=["is_public"])
-
                     else:
+                        # on créer le plasmid
                         record = SeqIO.read(io.StringIO(file_content.decode("utf-8")), "genbank")
                         enzyme = []
                         for feature in record.features:
@@ -134,16 +126,14 @@ def upload_modified_collection(request, id_collection) :
                             length=len(record.seq),
                             enzyme=enzyme,
                         )
-
                         plasmid.file_gb.save(
                             f"{id_p}.gb",
                             ContentFile(file_content),
                             save=True
                         )
-
                     # associe plasmid et collection
                     collection.plasmids_in.add(plasmid)
-                
+                # lien many to many
                 for p in plasmid_ids :
                     plasmid = Plasmid.objects.get(id_plasmid=p)
                     collection.plasmids_in.add(plasmid)
@@ -156,16 +146,13 @@ def upload_modified_collection(request, id_collection) :
 
 @login_required
 def modify_collection(request, id_collection) :
-
+    """ Accès à la modification de la collection, ssi les conditions nécessaires sont réunies """
     # vérification de propriteaire
     if (CollectionPlasmids.objects.filter(id=id_collection).first()) :
         template = CollectionPlasmids.objects.filter(id=id_collection).first()
         if (template.owner == request.user) :
-            return render(request, f"designer/upload_modified_collection.html", {
-                'id_collection': id_collection,
-            })
+            return render(request, f"designer/upload_modified_collection.html", {'id_collection': id_collection})
         else :
             return error(request, "Vous n'avez pas accès à cette collection.", id_collection)
-
     else :
-        return error(request, "L'identifiant dde cette collection n'est pas valide", id_collection)
+        return error(request, "L'identifiant de cette collection n'est pas valide", id_collection)
