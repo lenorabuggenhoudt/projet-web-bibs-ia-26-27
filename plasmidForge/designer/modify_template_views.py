@@ -7,6 +7,8 @@ from simulator.models import *
 from simulator.utils import *
 from simulator.views import *
 from django.core.paginator import Paginator
+from django.contrib import messages
+from django.shortcuts import redirect
 
 # Ce fichier contient toutes les fonctions nécessaires à la modifications d'un templates.
 
@@ -75,7 +77,8 @@ def upload_modified_template(request, id_template):
             template.full_clean()
             template.save()
 
-            return render(request, "designer/upload_modified.html", {"televersement": name, "id_template" : id_template })
+            messages.success(request, f"La template « {name} » a bien été modifié.")
+            return redirect("designer-home")
             
     except Exception as e:
         return error(request, f"Erreur pendant le téléversement : {e}", id_template)

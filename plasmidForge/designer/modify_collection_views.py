@@ -11,6 +11,8 @@ from simulator.models import *
 from simulator.utils import *
 from simulator.views import *
 from django.core.paginator import Paginator
+from django.contrib import messages
+from django.shortcuts import redirect
 
 
 # Fonction pour déziper les zip de plasmides
@@ -137,11 +139,11 @@ def upload_modified_collection(request, id_collection) :
                 for p in plasmid_ids :
                     plasmid = Plasmid.objects.get(id_plasmid=p)
                     collection.plasmids_in.add(plasmid)
-
+                messages.success(request, f"La collection « {name} » a bien été modifiée.")
         except Exception as e:
             return error(request, f"Erreur pendant le televersement : {e}", id_collection)
 
-        return render(request, "designer/upload_modified_collection.html", {"televersement" : name, "id_collection": id_collection})
+        return redirect("plasmid-collections")
 
 
 @login_required
