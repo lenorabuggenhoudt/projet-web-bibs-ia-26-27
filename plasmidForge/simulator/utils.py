@@ -119,15 +119,10 @@ def run_simulation(campagne):
 
 
 def _write_upload(uploaded, dest):
-    """Écrit un fichier uploadé (qui peut n'exister qu'en mémoire) sur le disque.
-        Si le fichier existe dans la base de données ... on le réécrit sur le disque pour pouvoir le passer à insillyco.
-    """
+    """Écrit un fichier uploadé (qui peut n'exister qu'en mémoire) sur le disque."""
     with open(dest, "wb") as f:
-        if hasattr(uploaded, "chunks"):
-            for chunk in uploaded.chunks():
-                f.write(chunk)
-        else:
-            shutil.copyfileobj(uploaded, f)
+        for chunk in uploaded.chunks():
+            f.write(chunk)
     return dest
 
 
