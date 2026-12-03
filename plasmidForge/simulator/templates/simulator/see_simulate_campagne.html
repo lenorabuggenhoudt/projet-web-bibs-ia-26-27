@@ -14,10 +14,6 @@
   <form class="perso-form" method="post" action="{% url 'simulate-campagne' %}" enctype="multipart/form-data">
     {% csrf_token %}
 
-    <div class="perso-field">
-      <label for="name_campaign">Nom de la campagne</label>
-      <input type="text" id="name_campaign" name="name_campaign" required>
-    </div>
 
     <!-- TEMPLATE -->
     <div class="perso-field">
@@ -77,6 +73,11 @@
           Choisir une table de correspondance existante
         </a>
       {% endif %}
+    </div>
+
+    <div class="perso-field">
+      <label for="name_campaign">Nom de la campagne</label>
+      <input type="text" id="name_campaign" name="name_campaign" required>
     </div>
 
     <h2>Paramètres optionnels</h2>
