@@ -4,7 +4,6 @@ import base64
 from django.shortcuts import render
 from .utils import build_template_xlsx
 
-from simulator.models import Template
 from .utils import build_template_xlsx
 
 # Dit au navigateur que le fichier qu'on met dans le lien est un xlsx
@@ -22,6 +21,11 @@ def home(request):
 
 @login_required
 def create_template(request):
+    """
+    Affiche le formulaire de création d'un template Excel (GET) et
+    génère le fichier à partir des paramètres saisis (POST).
+    """
+    
     if request.method == "POST":
         template_name = request.POST.get("template_name")
         name = request.POST.get("name")

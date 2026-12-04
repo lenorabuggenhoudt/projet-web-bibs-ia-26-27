@@ -25,7 +25,7 @@ def _dropdown(ws, cellules, options):
 
 
 def build_template_xlsx(enzymes, name, nb_parts):
-    """Construit le template InSillyCo et renvoie son contenu (bytes).
+    """Construit le template InSillyCo et renvoie son contenu.
     """
     
     wb = Workbook()
@@ -40,7 +40,7 @@ def build_template_xlsx(enzymes, name, nb_parts):
         ws[cell] = val
         ws[cell].fill = VALUE_FILL
 
-    # Excel sépare les options par des virgules : pas d'espace autour
+    # mise en forme des enzymes
     liste_enzymes = ",".join(e.strip() for e in enzymes.split(",") if e.strip())
     premiere_enzyme = liste_enzymes.split(",")[0] if liste_enzymes else ""
 
@@ -71,7 +71,7 @@ def build_template_xlsx(enzymes, name, nb_parts):
     for i in range(nb_parts):
         col = get_column_letter(FIRST_PART_COL + i)
 
-        # cases vides : part name, part types
+        # cases vides
         for row in (9, 10):
             value(f"{col}{row}", None)
 
@@ -84,14 +84,14 @@ def build_template_xlsx(enzymes, name, nb_parts):
         ws[f"{col}14"].font = Font(bold=False)
         ws.column_dimensions[col].width = 20.7
 
-    # Les menus déroulants s'arrêtent à la dernière colonne créée
+    # Les menus déroulants on les arrêtent à la dernière colonne
     last_col = get_column_letter(FIRST_PART_COL + nb_parts - 1)
     _dropdown(ws, "B2", liste_enzymes)
     _dropdown(ws, "B4", SEPARATORS)
     _dropdown(ws, f"C11:{last_col}12", "True,False")
     _dropdown(ws, f"C13:{last_col}13", SEPARATORS)
 
-    # Centrage de toutes les cellules remplies
+    # On centre tout
     for row in ws.iter_rows():
         for cell in row:
             cell.alignment = Alignment(horizontal="center", vertical="center")
