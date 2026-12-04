@@ -34,11 +34,13 @@ pip install -r requirements.txt
 
 3. Réaliser les migrations avec les commandes :
 ```
+python manage.py makemigrations
 python manage.py makemigrations connexion
 python manage.py makemigrations simulator
 ```
 4. Appliquer les migrations avec les commandes : 
 ```
+python manage.py migrate
 python manage.py migrate connexion
 python manage.py migrate simulator
 ```
