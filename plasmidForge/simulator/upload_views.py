@@ -14,6 +14,8 @@ from django.shortcuts import render
 from django.core.files.base import ContentFile
 from django.core.paginator import Paginator
 from .utils import _plasmids_in_zip, extract_dict_mapping_file
+from django.contrib import messages
+from django.shortcuts import redirect
 
 def televersement(request) :
     """ Page d'accueil du televersement """
@@ -49,7 +51,7 @@ def upload_collection(request) :
         # On récupère les infos (lecture formulaire )
         name = (request.POST.get("name_collection") or "").strip()
         file_collection = request.FILES.get("collection_file")
-
+        name_collection = name
         # vérification 
         if not name: 
             return error("Le nom de la collection est obligatoire.")
@@ -129,10 +131,12 @@ def upload_collection(request) :
                     plasmid = Plasmid.objects.get(id_plasmid=p)
                     collection.plasmids_in.add(plasmid)
 
+                messages.success(request, f"Televersement de « {name_collection} » réussi.")
+
         except Exception as e:
             return error(f"Erreur pendant le televersement : {e}")
 
-        return render(request, "simulator/upload_collection.html", {"televersement" : name})
+        return redirect("televersement")
 
 UPLOAD_TEMPLATE_PAGE = "simulator/upload_template.html"
 
@@ -187,11 +191,11 @@ def upload_template(request) :
                     owner=user,
                     file_csv=file_template
                 )
-
+                messages.success(request, f"Televersement de « {name} » réussi.")
         except Exception as e:
             return error(f"Erreur pendant le televersement : {e}")
 
-        return render(request, "simulator/upload_template.html", {"televersement" : name})
+        return redirect("televersement")
 
 UPLOAD_CORRESPONDANCE_PAGE = "simulator/upload_correspondance.html"
 
@@ -210,7 +214,7 @@ def upload_correspondance(request) :
         # On récupère les infos (lecture formulaire )
         name = (request.POST.get("name_correspondance") or "").strip()
         file_correspondance = request.FILES.get("correspondance_file")
-
+        name_correspondance = name
         # vérification 
         if not name: 
             return error("Le nom de la correspondance est obligatoire.")
@@ -266,8 +270,10 @@ def upload_correspondance(request) :
                         type=type_moclo,
                     )
 
+                messages.success(request, f"Televersement de « {name_correspondance} » réussi.")
+
         except Exception as e:
             return error(f"Erreur pendant le televersement : {e}")
 
-        return render(request, "simulator/upload_correspondance.html", {"televersement" : name})
+        return redirect("televersement")
     
