@@ -3,8 +3,7 @@ from django import forms
 import connexion.models as models
 from .models import User, Team
 
-# Create your views here.
-class CustomUserCreationForm(UserCreationForm):    # add additional fields
+class CustomUserCreationForm(UserCreationForm):    # ajout d'un formulaire personnalisé pour la création d'utilisateur
     email = forms.EmailField()
     first_name = forms.CharField()
     last_name = forms.CharField()

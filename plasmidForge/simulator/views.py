@@ -58,6 +58,7 @@ def fragment_sequence(request, plasmid_id) :
 SIMULATE_PAGE = "simulator/see_simulate_campagne.html"
 
 def see_simulate_campagne(request):
+    """ Page de simulation de campagne """
     # Récupère l'ID depuis l'URL (GET au retour de la page de sélection) 
     # ou depuis l'input hidden (POST à la soumission)
     
@@ -108,6 +109,8 @@ def see_simulate_campagne(request):
             return error("Le nom de la campagne est obligatoire.")  # comme ca on a bien notre pk
         if len(name) > 20:
             return error("Le nom de la campagne doit faire 20 caractères maximum.")  # pour que ce soit corda avec la bd
+        
+        # on verifie que l'utilisateur a bien choisi un fichier perso ou un élement existant, mais pas les deux
         if not (template_file or selected_template):
             return error("Le template est obligatoire.")
         if not (archive_seq or selected_collection):
@@ -167,6 +170,7 @@ def see_simulate_campagne(request):
                 )
             except Exception as e:
                 return error(f"Erreur pendant la simulation : {e}")
+            # on ferme les fichiers ouverts, sauf si c'est ceux uploadés par l'utilisateur (ils seront fermés automatiquement)
             finally:
                 if tpl_source is not template_file and tpl_source is not None:
                     tpl_source.close()
@@ -232,6 +236,7 @@ def see_simulate_campagne(request):
                         name=name, owner=user, is_public=is_public, file_csv=primers_upload
                     )
                     saved_files.append(primer.file_csv.name)
+                # verifie si le fichier d'archive est fourni, sinon on prend celui selectionné
                 if archive_seq:
                     zip_name = default_storage.save(f"plasmids/collections/{name}.zip", archive_seq)
                     saved_files.append(zip_name)
@@ -270,6 +275,7 @@ def see_simulate_campagne(request):
         return redirect("results", name_campaign=campagne.name)
     
 def select_template_simulation(request):
+    """ Selectionne les templates visibles par l'utilisateur et les affiche """
     visibles = Q(is_public=True)
     if request.user.is_authenticated:
         visibles |= Q(owner=request.user)
@@ -293,6 +299,7 @@ def select_template_simulation(request):
     
 
 def select_collection_simulation(request):
+    """ Selectionne les collections visibles par l'utilisateur et les affiche """
     visibles = Q(is_public=True)
     if request.user.is_authenticated:
         visibles |= Q(owner=request.user)
@@ -316,6 +323,7 @@ def select_collection_simulation(request):
     
 
 def select_correspondance_simulation(request):
+    """ Selectionne les tables de correspondances visibles par l'utilisateur et les affiche """
     visibles = Q(is_public=True)
     if request.user.is_authenticated:
         visibles |= Q(owner=request.user)

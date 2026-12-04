@@ -48,7 +48,6 @@
         car les requêtes GET ne doivent pas être utilisées pour des actions destructrices. -->
         <!-- Le bouton de suppression est affiché si l'utilisateur est authentifié et est superutilisateur, ou si le template n'est pas public et appartient à l'utilisateur connecté. -->
         {% if request.user.is_authenticated and request.user.is_superuser and template.is_public or not template.is_public and template.owner == request.user %}
-        {% comment %} {% if request.user.is_authenticated and request.user.is_superuser and template.is_public %} {% endcomment %}
             <td>
             <form method="post" action="{% url 'delete_template' template.id %}">
               {% csrf_token %}

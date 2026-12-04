@@ -12,7 +12,6 @@ from django.core.paginator import Paginator
 
 ELEMENTS_PAR_PAGE = 10
 
-# Create your views here.
 def home(request):
     context = {
         'users' : User.objects.all()
@@ -29,12 +28,14 @@ def page_de_retour(request) :
 
 
 def login(request) :
+    """ View pour la connexion de l'utilisateur"""
     if request.method == "POST":
         form = AuthenticationForm(data=request.POST) # the data is passed to the form to check if the user exists in the database
         if form.is_valid():
             #login user 
             user = form.get_user()
             auth_login(request, user)
+            messages.success(request, "Connexion réussie!")
             return redirect(page_de_retour(request)) # retour sur la page d'ou l'on vient
     else : 
         form = AuthenticationForm()
@@ -44,19 +45,21 @@ def login(request) :
     })
 
 def create_account(request) :
+    """ View pour la création d'un compte utilisateur"""
     if request.method == "POST":
         form = CustomUserCreationForm(request.POST)
         if form.is_valid():
-            form.save() # the user is created and saved in the database
-            messages.success(request, "Account created successfully!")
+            form.save() # creation de l'utilisateur et sauvegarde dans la base de données
+            messages.success(request, "Compte créé avec succès!")
             return redirect("connexion-home")
         else:
-            messages.error(request, "Error creating account. Please check the form for errors.")
+            messages.error(request, "Erreur creation du compte. Veuillez vérifier le formulaire pour les erreurs.")
     else : 
         form = CustomUserCreationForm()
     return render(request, "connexion/createaccount_template.html", {"form": form})
 
 def logout(request) :
+    """ View pour la déconnexion de l'utilisateur"""
     logout_auth(request)
     return redirect("/")
 
